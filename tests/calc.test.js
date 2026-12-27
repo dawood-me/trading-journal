@@ -274,3 +274,47 @@ test('backup health + state size', () => {
   assert.equal(backupHealth('2026-12-01T00:00:00', 5, now).status, 'stale');
   assert.ok(stateSizeKb({trades:[mkTrade()]}) > 0);
 });
+
+import { readFileSync } from 'node:fs';
+import { APP_VERSION } from '../js/version.js';
+
+test('version is single-source: APP_VERSION matches package.json + sw cache', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(APP_VERSION, pkg.version);
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.ok(sw.includes(`dct-trade-journal-v${APP_VERSION}`), 'sw cache name carries version');
+});
+
+import { niceTicks } from '../js/charts.js';
+
+test('niceTicks: round 1/2/5 axis steps covering the range', () => {
+  assert.deepEqual(niceTicks(0, 1137, 5), [0, 500, 1000, 1500]);
+  assert.deepEqual(niceTicks(-312, 1284, 5), [-500, 0, 500, 1000, 1500]);
+  assert.ok(niceTicks(5, 5).length >= 2);
+  assert.deepEqual(niceTicks(NaN, 10), []);
+});
+
+test('lotSize: rounds DOWN to 0.01 broker step, actual risk <= planned', () => {
+  const r = lotSize({ pair: 'XAUUSD', balance: 5000, riskPct: 1, sl: 50 });
+  near(r.lot, 0.1); near(r.lotRounded, 0.1); near(r.actualRisk, 50);
+  const r2 = lotSize({ pair: 'XAUUSD', balance: 1234, riskPct: 1, sl: 37 });
+  assert.ok(r2.lotRounded <= r2.lot && r2.actualRisk <= r2.riskAmt);
+  near(r2.lotRounded, 0.03);
+  const tiny = lotSize({ pair: 'XAUUSD', balance: 50, riskPct: 1, sl: 50 });
+  assert.equal(tiny.lotRounded, 0); // below broker minimum, UI warns
+});
+
+import { performanceRatios } from '../js/calc.js';
+
+test('performanceRatios: payoff, recovery, underwater, hold time', () => {
+  const t = (pnl, d, mins) => ({ status: 'CLOSED', pnl, openTime: `2026-12-${d}T10:00`,
+    closeTime: `2026-12-${d}T${String(10 + Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}` });
+  const r = performanceRatios([t(100, '01', 60), t(-40, '02', 30), t(-30, '03', 90), t(80, '04', 60)]);
+  near(r.payoffRatio, 90 / 35);
+  near(r.recoveryFactor, 110 / 70);
+  assert.equal(r.longestUnderwater, 2);
+  near(r.avgHoldMinutes, 60);
+  const empty = performanceRatios([]);
+  assert.equal(empty.payoffRatio, null);
+  assert.equal(empty.avgHoldMinutes, null);
+});
