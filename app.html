@@ -52,7 +52,7 @@
         Settings</button>
     </nav>
     <div class="side-stats" id="side-stats"></div>
-    <div class="side-foot">DCT Trade Journal v1.2.0 · by Dawood Tariq<br/><span class="muted">Data stays on your device</span></div>
+    <div class="side-foot">DCT Trade Journal <span id="app-version">v1.3.0</span> · by Dawood Tariq<br/><span class="muted">Data stays on your device</span></div>
   </aside>
 
   <main id="main">
@@ -79,6 +79,14 @@
   </main>
 </div>
 
+<nav id="tabbar" aria-label="Primary">
+  <button data-view="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg><span>Home</span></button>
+  <button data-view="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8.5 3v18"/><path d="M12 8h4.5M12 12h4.5"/></svg><span>Journal</span></button>
+  <button data-view="calculator"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 6.5h7"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01"/></svg><span>Calc</span></button>
+  <button data-view="analytics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17.5 9 12l3.5 3L20 7.5"/><path d="M14.5 7.5H20V13"/></svg><span>Stats</span></button>
+  <button data-view="review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7.5 18.5 3.5 19.5l1-4Z"/></svg><span>Review</span></button>
+  <button data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h3M13 16h7"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/></svg><span>Settings</span></button>
+</nav>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
 <input type="file" id="file-picker" hidden />

@@ -4,10 +4,11 @@ import {
   tradeAutoPnl, tradeRR, computeStats, fmtMoney, fmtSigned, fmtLot,
   CHECKLIST_ITEMS, plannedRisk, rMultiple, rDistribution, pnlByWeekday, pnlByHour,
   playbookStats, tagStats, periodSummary, disciplineScore, guardrailStatus, parseTradesCsv,
-  tradeInsights, tiltStatus, backupHealth, stateSizeKb,
+  tradeInsights, tiltStatus, backupHealth, stateSizeKb, performanceRatios,
 } from './calc.js';
 import { loadState, getState, saveState, replaceState, uid, todayKey } from './store.js';
 import { lineChart, barChart, donut } from './charts.js';
+import { APP_VERSION } from './version.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -35,11 +36,13 @@ function toast(msg, kind = '') {
 }
 function confirmModal(title, body, confirmLabel = 'Delete') {
   return new Promise((resolve) => {
-    $('#modal-root').innerHTML = `<div class="modal-back"><div class="modal">
+    const prevFocus = document.activeElement;
+    $('#modal-root').innerHTML = `<div class="modal-back"><div class="modal" role="alertdialog" aria-modal="true" aria-label="${esc(title)}">
       <h3>${esc(title)}</h3><p class="muted">${esc(body)}</p>
       <div class="actions"><button class="btn" id="m-cancel">Cancel</button>
       <button class="btn btn-danger" id="m-ok">${esc(confirmLabel)}</button></div></div></div>`;
-    const done = (v) => { $('#modal-root').innerHTML = ''; resolve(v); };
+    const done = (v) => { $('#modal-root').innerHTML = ''; prevFocus?.focus?.(); resolve(v); };
+    $('#m-cancel').focus();
     $('#m-cancel').onclick = () => done(false);
     $('#m-ok').onclick = () => done(true);
     $('.modal-back').onclick = (e) => { if (e.target.classList.contains('modal-back')) done(false); };
@@ -302,7 +305,7 @@ function renderSideStats() {
 }
 
 
-/* v1.2.0: tilt meter, deterministic insights, first-run checklist */
+/* v1.3.0: tilt meter, deterministic insights, first-run checklist */
 function tiltCard(trades) {
   const t = tiltStatus(trades, S().settings);
   return `<div class="card tilt tilt-${t.level}" role="status" aria-label="Tilt meter ${t.score} of 100, ${esc(t.label)}">
@@ -348,10 +351,10 @@ function viewDashboard() {
   const recent = [...trades].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 6);
   const name = S().settings.traderName || 'Trader';
   return `
-  <div class="hero">
+  <div class="hero${s.count ? ' compact' : ''}">
     <div class="hero-eyebrow">DCT Trade Journal · by DevServices</div>
-    <h2>Trade. Journal. <span class="outline">Improve.</span></h2>
-    <p>Assalam-o-Alaikum ${esc(name)} — plan the trade, size the position, log the result, review the lesson. Discipline compounds.</p>
+    <h2>${s.count ? `Assalam-o-Alaikum, ${esc(name)}` : 'Trade. Journal. <span class="outline">Improve.</span>'}</h2>
+    ${s.count ? '' : `<p>Assalam-o-Alaikum ${esc(name)} — plan the trade, size the position, log the result, review the lesson. Discipline compounds.</p>`}
     <div class="actions">
       <button class="btn btn-solid" data-go="journal" data-new="1">+ Log a trade</button>
       <button class="btn" data-go="calculator">Position calculator</button>
@@ -364,11 +367,11 @@ function viewDashboard() {
   ${tiltCard(trades)}
   <div class="grid kpis">
     ${kpi('Account balance', money(balance), `started ${money(S().settings.startingBalance)}`)}
-    ${monthlyGoalCard(trades)}
-    ${disciplineKpi(trades)}
     ${kpi('Total PnL', signed(s.totalPnl), `${s.count} closed trades`, s.totalPnl >= 0 ? 'pos' : 'neg', { delta: S().settings.startingBalance > 0 ? (s.totalPnl / S().settings.startingBalance) * 100 : null, spark: [0, ...s.curve.map((p) => p.equity)] })}
     ${kpi('Win rate', s.count ? s.winRate.toFixed(1) + '%' : '—', `${s.wins}W · ${s.losses}L`)}
     ${kpi('Profit factor', s.count ? (s.profitFactor === Infinity ? '∞' : s.profitFactor.toFixed(2)) : '—', `expectancy ${signed(s.expectancy)}/trade`)}
+    ${monthlyGoalCard(trades)}
+    ${disciplineKpi(trades)}
     ${kpi('Current streak', s.currentStreak ? `${Math.abs(s.currentStreak)} ${s.currentStreak > 0 ? 'wins' : 'losses'}` : '—', `best ${s.bestWinStreak}W · worst ${s.bestLossStreak}L`, s.currentStreak > 0 ? 'pos' : s.currentStreak < 0 ? 'neg' : '')}
     ${kpi('Max drawdown', money(s.maxDrawdown), 'peak-to-trough (closed)')}
   </div>
@@ -389,8 +392,8 @@ function viewDashboard() {
 
 function tradesTable(trades) {
   return `<div class="table-wrap"><table><thead><tr>
-    <th>Date</th><th>Symbol</th><th>Dir</th><th>Lot</th>
-    <th class="hide-m">Entry → Exit</th><th>R:R</th><th>PnL</th><th>Status</th></tr></thead><tbody>
+    <th>Date</th><th>Symbol</th><th>Dir</th><th class="num">Lot</th>
+    <th class="hide-m num">Entry → Exit</th><th class="num">R:R</th><th class="num hide-m">Result R</th><th class="num">PnL</th><th>Status</th></tr></thead><tbody>
     ${trades.map((t) => {
       const rr = tradeRR(t);
       const pnl = num(t.pnl);
@@ -400,10 +403,11 @@ function tradesTable(trades) {
       <td><div class="sym-cell"><span class="sym-avatar">${esc(initials)}</span>
         <span><span class="sym-name">${esc(t.symbol)}</span><br/><span class="sym-sub">${esc(t.market)}</span></span></div></td>
       <td><span class="badge ${t.direction === 'SHORT' ? 'short' : 'long'}">${esc(t.direction)}</span></td>
-      <td>${esc(t.lot ?? '—')}</td>
-      <td class="hide-m mono">${esc(t.entry ?? '—')} → ${esc(t.exit ?? '—')}</td>
-      <td>${rr ? '1:' + rr.toFixed(2) : '—'}</td>
-      <td>${pnl === null ? '<span class="pnl-pill flat">—</span>'
+      <td class="num">${esc(t.lot ?? '—')}</td>
+      <td class="hide-m mono num">${esc(t.entry ?? '—')} → ${esc(t.exit ?? '—')}</td>
+      <td class="num">${rr ? '1:' + rr.toFixed(2) : '—'}</td>
+      <td class="num hide-m">${(() => { const r = rMultiple(t); return r === null ? '—' : `<span class="${r >= 0 ? 'pos' : 'neg'}">${r >= 0 ? '+' : ''}${r.toFixed(2)}R</span>`; })()}</td>
+      <td class="num">${pnl === null ? '<span class="pnl-pill flat">—</span>'
         : `<span class="pnl-pill ${pnl > 0 ? 'win' : pnl < 0 ? 'loss' : 'flat'}">${signed(pnl)}</span>`}</td>
       <td><span class="badge ${t.status === 'OPEN' ? 'open' : 'closed'}">${esc(t.status)}</span></td></tr>`;
     }).join('')}
@@ -521,18 +525,22 @@ function tradeForm(t) {
   return `<form class="card" id="trade-form" novalidate>
     <h3>${editingId ? 'Edit trade' : 'Log a trade'} <span class="muted">plan · execute · review</span></h3>
     <div class="form-grid">
-      ${field('Symbol', inp('t-symbol', t.symbol, 'placeholder="XAUUSD" autocomplete="off"'), 'e-symbol')}
+      <div class="form-section">Trade</div>
+      ${field('Symbol', inp('t-symbol', t.symbol, 'placeholder="XAUUSD" autocomplete="off" list="symbol-list" spellcheck="false"') +
+        `<datalist id="symbol-list">${[...new Set([...Object.keys(INSTRUMENTS), ...S().trades.map((x) => x.symbol).filter(Boolean)])].map((s) => `<option value="${esc(s)}">`).join('')}</datalist>`, 'e-symbol')}
       ${field('Market', `<select id="t-market">${MARKETS.map((m) => `<option ${t.market === m ? 'selected' : ''}>${m}</option>`).join('')}</select>`)}
       ${field('Direction', seg('t-direction', ['LONG', 'SHORT'], t.direction, (o) => o.toLowerCase()))}
       ${field('Status', seg('t-status', ['OPEN', 'CLOSED'], t.status))}
       ${field('Open time', inp('t-open', t.openTime, 'type="datetime-local"'))}
       ${field('Close time', inp('t-close', t.closeTime, 'type="datetime-local"'))}
-      ${field('Lot size', inp('t-lot', t.lot, 'type="number" step="0.01" min="0" placeholder="0.10"'), 'e-lot')}
-      ${field('Entry price', inp('t-entry', t.entry, 'type="number" step="any" placeholder="2650.00"'))}
-      ${field('Exit price', inp('t-exit', t.exit, 'type="number" step="any" placeholder="2660.00"'))}
-      ${field('Stop loss', inp('t-sl', t.sl, 'type="number" step="any"'))}
-      ${field('Take profit', inp('t-tp', t.tp, 'type="number" step="any"'))}
-      ${field(`PnL (${cur()}) — blank = auto`, inp('t-pnl', t.pnl, 'type="number" step="any" placeholder="auto"'))}
+      <div class="form-section">Execution — prices &amp; risk</div>
+      ${field('Lot size', inp('t-lot', t.lot, 'type="number" step="0.01" inputmode="decimal" min="0" placeholder="0.10"'), 'e-lot')}
+      ${field('Entry price', inp('t-entry', t.entry, 'type="number" step="any" inputmode="decimal" placeholder="2650.00"'))}
+      ${field('Exit price', inp('t-exit', t.exit, 'type="number" step="any" inputmode="decimal" placeholder="2660.00"'))}
+      ${field('Stop loss', inp('t-sl', t.sl, 'type="number" step="any" inputmode="decimal"'))}
+      ${field('Take profit', inp('t-tp', t.tp, 'type="number" step="any" inputmode="decimal"'))}
+      ${field(`PnL (${cur()}) — blank = auto`, inp('t-pnl', t.pnl, 'type="number" step="any" inputmode="decimal" placeholder="auto"'))}
+      <div class="form-section">Review — setup &amp; psychology</div>
       ${field('Setup / strategy', inp('t-setup', t.setup, 'placeholder="Breakout, OB, FVG…"'))}
       ${field('Timeframe', `<select id="t-tf">${TIMEFRAMES.map((x) => `<option ${t.timeframe === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`)}
       ${field('Emotion', `<select id="t-emotion">${EMOTIONS.map((x) => `<option ${t.emotion === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`)}
@@ -557,7 +565,7 @@ function tradeForm(t) {
         ${t.screenshot ? `<img class="screenshot" src="${t.screenshot}" alt="Chart" />` : ''}
       </div>
     </div>
-    <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap">
+    <div class="form-actions">
       <button type="submit" class="btn btn-gradient">${editingId ? 'Save changes' : 'Save trade'}</button>
       <button type="button" class="btn" id="t-cancel">Cancel</button>
       <span class="muted" style="align-self:center;font-size:12.5px"><span class="kbd">Ctrl</span>+<span class="kbd">S</span> to save</span>
@@ -722,13 +730,13 @@ function renderCalcBody() {
       ${field('Instrument', pairChips('c-pair', 'XAUUSD'))}
       <div class="form-grid" style="margin-top:16px">
         ${field('Direction', dirSeg('c-dir'))}
-        ${field(`Balance (${cur()})`, inp('c-balance', st.startingBalance, 'type="number" step="any"'))}
-        <div class="field"><label>Risk %</label>${inp('c-risk', st.defaultRiskPct, 'type="number" step="any"')}
+        ${field(`Balance (${cur()})`, inp('c-balance', st.startingBalance, 'type="number" step="any" inputmode="decimal"'))}
+        <div class="field"><label>Risk %</label>${inp('c-risk', st.defaultRiskPct, 'type="number" step="any" inputmode="decimal"')}
           <div class="preset-row">${[0.25, 0.5, 1, 2, 3].map((r) => `<button type="button" class="chip" data-risk="${r}">${r}%</button>`).join('')}</div></div>
-        ${field('Entry price (optional)', inp('c-entry', '', 'type="number" step="any" placeholder="2650.00"'))}
-        ${field('Stop loss — price or pips', inp('c-sl', '', 'type="number" step="any" placeholder="2645 or 50"'))}
-        ${field('Take profit — price or pips', inp('c-tp', '', 'type="number" step="any" placeholder="2660 or 100"'))}
-        ${field('Leverage (margin est.)', inp('c-lev', st.leverage, 'type="number" step="any"'))}
+        ${field('Entry price (optional)', inp('c-entry', '', 'type="number" step="any" inputmode="decimal" placeholder="2650.00"'))}
+        ${field('Stop loss — price or pips', inp('c-sl', '', 'type="number" step="any" inputmode="decimal" placeholder="2645 or 50"'))}
+        ${field('Take profit — price or pips', inp('c-tp', '', 'type="number" step="any" inputmode="decimal" placeholder="2660 or 100"'))}
+        ${field('Leverage (margin est.)', inp('c-lev', st.leverage, 'type="number" step="any" inputmode="decimal"'))}
       </div>`, 'Position size');
     $$('[data-risk]').forEach((b) => b.onclick = () => { $('#c-risk').value = b.dataset.risk; calcLot(true); });
     wireCalcCommon(calcLot);
@@ -737,10 +745,10 @@ function renderCalcBody() {
       ${field('Instrument', pairChips('c-pair', 'XAUUSD'))}
       <div class="form-grid" style="margin-top:16px">
         ${field('Direction', dirSeg('c-dir'))}
-        ${field('Lot size', inp('c-lot', '0.10', 'type="number" step="any"'))}
-        ${field('Entry price', inp('c-entry', '', 'type="number" step="any"'))}
-        ${field('Exit price', inp('c-exit', '', 'type="number" step="any"'))}
-        ${field('…or signed pips', inp('c-pips', '', 'type="number" step="any" placeholder="+50 / -30"'))}
+        ${field('Lot size', inp('c-lot', '0.10', 'type="number" step="any" inputmode="decimal"'))}
+        ${field('Entry price', inp('c-entry', '', 'type="number" step="any" inputmode="decimal"'))}
+        ${field('Exit price', inp('c-exit', '', 'type="number" step="any" inputmode="decimal"'))}
+        ${field('…or signed pips', inp('c-pips', '', 'type="number" step="any" inputmode="decimal" placeholder="+50 / -30"'))}
       </div>`, 'Profit / Loss');
     wireCalcCommon(() => {
       const r = pnlCalc({ pair: chipVal('c-pair'), direction: segVal2('c-dir'), lot: val('c-lot'), entry: val('c-entry'), exit: val('c-exit'), pips: val('c-pips') });
@@ -755,10 +763,10 @@ function renderCalcBody() {
       ${field('Instrument', pairChips('c-pair', 'XAUUSD'))}
       <div class="form-grid" style="margin-top:16px">
         ${field('Direction', dirSeg('c-dir'))}
-        ${field('Entry price (optional)', inp('c-entry', '', 'type="number" step="any"'))}
-        ${field('Stop loss — price or pips', inp('c-sl', '', 'type="number" step="any"'))}
-        ${field('Take profit — price or pips', inp('c-tp', '', 'type="number" step="any"'))}
-        ${field('Lot size (optional)', inp('c-lot', '', 'type="number" step="any"'))}
+        ${field('Entry price (optional)', inp('c-entry', '', 'type="number" step="any" inputmode="decimal"'))}
+        ${field('Stop loss — price or pips', inp('c-sl', '', 'type="number" step="any" inputmode="decimal"'))}
+        ${field('Take profit — price or pips', inp('c-tp', '', 'type="number" step="any" inputmode="decimal"'))}
+        ${field('Lot size (optional)', inp('c-lot', '', 'type="number" step="any" inputmode="decimal"'))}
       </div>`, 'Risk : Reward analysis');
     wireCalcCommon(() => {
       const r = riskReward({ pair: chipVal('c-pair'), direction: segVal2('c-dir'), entry: val('c-entry'), sl: val('c-sl'), tp: val('c-tp'), lot: val('c-lot') });
@@ -775,9 +783,9 @@ function renderCalcBody() {
     body.innerHTML = calcShell(`
       ${field('Instrument', pairChips('c-pair', 'XAUUSD'))}
       <div class="form-grid" style="margin-top:16px">
-        ${field('Price 1', inp('c-p1', '', 'type="number" step="any" placeholder="2650.00"'))}
-        ${field('Price 2', inp('c-p2', '', 'type="number" step="any" placeholder="2660.00"'))}
-        ${field('Lot size (optional)', inp('c-lot', '', 'type="number" step="any"'))}
+        ${field('Price 1', inp('c-p1', '', 'type="number" step="any" inputmode="decimal" placeholder="2650.00"'))}
+        ${field('Price 2', inp('c-p2', '', 'type="number" step="any" inputmode="decimal" placeholder="2660.00"'))}
+        ${field('Lot size (optional)', inp('c-lot', '', 'type="number" step="any" inputmode="decimal"'))}
       </div>`, 'Pips conversion');
     wireCalcCommon(() => {
       const r = pipsCalc({ pair: chipVal('c-pair'), p1: val('c-p1'), p2: val('c-p2'), lot: val('c-lot') });
@@ -792,10 +800,10 @@ function renderCalcBody() {
     body.innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
       <form class="card" id="growth-form" novalidate><h3>Compounding projector</h3>
         <div class="form-grid">
-          ${field(`Balance (${cur()})`, inp('g-balance', st.startingBalance, 'type="number" step="any"'))}
-          ${field('Risk % / trade', inp('g-risk', st.defaultRiskPct, 'type="number" step="any"'))}
-          ${field('Avg R:R (reward)', inp('g-rr', '2', 'type="number" step="any"'))}
-          ${field('Win rate %', inp('g-win', '45', 'type="number" step="any"'))}
+          ${field(`Balance (${cur()})`, inp('g-balance', st.startingBalance, 'type="number" step="any" inputmode="decimal"'))}
+          ${field('Risk % / trade', inp('g-risk', st.defaultRiskPct, 'type="number" step="any" inputmode="decimal"'))}
+          ${field('Avg R:R (reward)', inp('g-rr', '2', 'type="number" step="any" inputmode="decimal"'))}
+          ${field('Win rate %', inp('g-win', '45', 'type="number" step="any" inputmode="decimal"'))}
           ${field('Trades', inp('g-trades', '100', 'type="number" step="1"'))}
         </div>
         <div class="calc-error" id="g-err"></div>
@@ -804,8 +812,8 @@ function renderCalcBody() {
       </form>
       <form class="card" id="dd-form" novalidate><h3>Drawdown recovery</h3>
         <div class="form-grid">
-          ${field('Drawdown %', inp('d-dd', '20', 'type="number" step="any"'))}
-          ${field(`Balance before (${cur()})`, inp('d-balance', st.startingBalance, 'type="number" step="any"'))}
+          ${field('Drawdown %', inp('d-dd', '20', 'type="number" step="any" inputmode="decimal"'))}
+          ${field(`Balance before (${cur()})`, inp('d-balance', st.startingBalance, 'type="number" step="any" inputmode="decimal"'))}
         </div>
         <div class="calc-error" id="d-err"></div>
         <button class="btn btn-gradient" type="submit">Calculate</button>
@@ -860,7 +868,9 @@ function calcLot() {
     return resRows([
       ['Risk amount', money(r.riskAmt)],
       ['SL distance', `${r.slPips.toFixed(1)} pips`],
-      ['Lot size', fmtLot(r.lot), 'hero-row'],
+      ['Lot size (exact)', fmtLot(r.lot)],
+      ['Trade this lot (0.01 step)', r.lotRounded >= 0.01 ? fmtLot(r.lotRounded) : '<span class="neg">below 0.01 minimum</span>', 'hero-row'],
+      ['Actual risk at that lot', `${money(r.actualRisk)} <span class="muted">(${r.actualRiskPct.toFixed(2)}% of balance)</span>`],
       ['$ per pip', money(r.perPip)],
       ['TP distance', r.tpPips === null ? '—' : `${r.tpPips.toFixed(1)} pips`],
       ['R : R', r.rr === null ? '—' : `1 : ${r.rr.toFixed(2)}`],
@@ -875,7 +885,7 @@ function calcLot() {
     const t = blankTrade();
     Object.assign(t, {
       symbol: pair, direction: segVal2('c-dir') === 'BUY' ? 'LONG' : 'SHORT',
-      lot: Math.round(r.lot * 100) / 100, entry: val('c-entry'), sl: val('c-sl'), tp: val('c-tp'), status: 'OPEN',
+      lot: r.lotRounded >= 0.01 ? r.lotRounded : Math.round(r.lot * 100) / 100, entry: val('c-entry'), sl: val('c-sl'), tp: val('c-tp'), status: 'OPEN',
     });
     openTradeForm(t);
   };
@@ -924,8 +934,8 @@ function analyticsDepth(trades) {
   </div>
   <div class="section-head"><h2>Playbook</h2><span class="muted">which setups actually pay</span></div>
   <div class="card table-card"><div class="table-wrap"><table><thead><tr>
-    <th>Setup</th><th>Trades</th><th>Win %</th><th>Net PnL</th><th>Profit factor</th>
-    <th>Expectancy</th><th>Avg R</th></tr></thead><tbody>
+    <th>Setup</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Net PnL</th><th class="num">Profit factor</th>
+    <th class="num">Expectancy</th><th class="num">Avg R</th></tr></thead><tbody>
     ${playbook.map((p) => `<tr>
       <td><b>${esc(p.setup)}</b>${p.trades < 10 ? ' <span class="small-flag">small sample</span>' : ''}</td>
       <td>${p.trades}</td><td>${p.winRate.toFixed(0)}%</td>
@@ -938,7 +948,7 @@ function analyticsDepth(trades) {
   <p class="table-note">Setups under 10 trades are unproven — one lucky winner can fake an edge. Judge a setup after 20–30 trades.</p></div>
   <div class="section-head"><h2>Tags</h2><span class="muted">worst first — what your tags cost you</span></div>
   <div class="card table-card">${tags.length ? `<div class="table-wrap"><table><thead><tr>
-    <th>Tag</th><th>Trades</th><th>Win %</th><th>Net PnL</th></tr></thead><tbody>
+    <th>Tag</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Net PnL</th></tr></thead><tbody>
     ${tags.map((t) => `<tr><td><b>${esc(t.tag)}</b></td><td>${t.trades}</td>
       <td>${t.winRate.toFixed(0)}%</td>
       <td><span class="pnl-pill ${t.pnl > 0 ? 'win' : t.pnl < 0 ? 'loss' : 'flat'}">${signed(t.pnl)}</span></td></tr>`).join('')}
@@ -963,6 +973,16 @@ function viewAnalytics() {
     ${kpi('Expectancy', signed(s.expectancy), 'per trade')}
     ${disciplineKpi(trades)}
   </div>
+  ${(() => { const pr = performanceRatios(trades); const hold = pr.avgHoldMinutes === null ? '—'
+      : pr.avgHoldMinutes >= 1440 ? (pr.avgHoldMinutes / 1440).toFixed(1) + 'd'
+      : pr.avgHoldMinutes >= 60 ? (pr.avgHoldMinutes / 60).toFixed(1) + 'h'
+      : Math.round(pr.avgHoldMinutes) + 'm';
+    return `<div class="grid kpis" style="margin-top:16px">
+    ${kpi('Payoff ratio', pr.payoffRatio === null ? '—' : pr.payoffRatio.toFixed(2), 'avg win ÷ avg loss')}
+    ${kpi('Recovery factor', pr.recoveryFactor === null ? '—' : pr.recoveryFactor.toFixed(2), 'net PnL ÷ max drawdown', pr.recoveryFactor >= 1 ? 'pos' : 'neg')}
+    ${kpi('Longest underwater', pr.longestUnderwater ? pr.longestUnderwater + ' trades' : '—', 'below equity peak')}
+    ${kpi('Avg hold time', hold, pr.holdSample ? pr.holdSample + ' timed trades' : 'needs open + close times')}
+  </div>`; })()}
   ${periodCards(trades)}
   ${insightsGrid(trades)}
   <div class="card" style="margin-top:16px"><h3>Equity curve</h3><canvas class="chart" id="an-curve"></canvas></div>
@@ -1027,16 +1047,16 @@ function viewSettings() {
       <div class="form-grid" style="grid-template-columns:1fr 1fr">
         ${field('Your name', inp('s-name', st.traderName))}
         ${field('Currency symbol', inp('s-currency', st.currency, 'maxlength="3"'))}
-        ${field('Starting balance', inp('s-balance', st.startingBalance, 'type="number" step="any"'))}
-        ${field('Default risk %', inp('s-risk', st.defaultRiskPct, 'type="number" step="any"'))}
-        ${field('Default leverage (1:x)', inp('s-lev', st.leverage, 'type="number" step="any"'))}
+        ${field('Starting balance', inp('s-balance', st.startingBalance, 'type="number" step="any" inputmode="decimal"'))}
+        ${field('Default risk %', inp('s-risk', st.defaultRiskPct, 'type="number" step="any" inputmode="decimal"'))}
+        ${field('Default leverage (1:x)', inp('s-lev', st.leverage, 'type="number" step="any" inputmode="decimal"'))}
       </div>
       <h3 style="margin-top:22px">Risk guardrails <span class="muted">0 = off</span></h3>
       <div class="form-grid" style="grid-template-columns:1fr 1fr">
-        ${field(`Daily loss limit (${cur()})`, inp('s-daily-loss', st.dailyLossLimit ?? 0, 'type="number" step="any" min="0"'))}
+        ${field(`Daily loss limit (${cur()})`, inp('s-daily-loss', st.dailyLossLimit ?? 0, 'type="number" step="any" inputmode="decimal" min="0"'))}
         ${field('Max trades per day', inp('s-max-trades', st.maxTradesPerDay ?? 0, 'type="number" step="1" min="0"'))}
-        ${field('Max risk % per trade (warn)', inp('s-max-risk', st.maxRiskPctPerTrade ?? 0, 'type="number" step="any" min="0"'))}
-        ${field(`Monthly goal (${cur()})`, inp('s-monthly-goal', st.monthlyGoal ?? 0, 'type="number" step="any" min="0"'))}
+        ${field('Max risk % per trade (warn)', inp('s-max-risk', st.maxRiskPctPerTrade ?? 0, 'type="number" step="any" inputmode="decimal" min="0"'))}
+        ${field(`Monthly goal (${cur()})`, inp('s-monthly-goal', st.monthlyGoal ?? 0, 'type="number" step="any" inputmode="decimal" min="0"'))}
       </div>
       <p class="muted" style="font-size:13px;margin-top:12px">Hit the daily loss limit or trade cap and the dashboard tells you to stop. The monthly goal shows as a progress bar on the dashboard.</p>
       <button class="btn btn-gradient" type="submit" style="margin-top:18px">Save settings</button>
@@ -1058,7 +1078,7 @@ function viewSettings() {
     <div class="card"><h3>About DCT Trade Journal</h3>
       <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">
         <img src="assets/icon.png" alt="DCT Trade Journal icon" style="width:56px;height:56px;border-radius:14px" />
-        <div><div style="font-weight:800;font-size:18px">DCT Trade Journal <span class="muted" style="font-weight:600;font-size:14px">v1.2.0</span></div>
+        <div><div style="font-weight:800;font-size:18px">DCT Trade Journal <span class="muted" style="font-weight:600;font-size:14px">v${APP_VERSION}</span></div>
         <div class="muted" style="font-size:13px">by DevServices · Dawood Tariq</div></div>
       </div>
       <p class="muted" style="font-size:13px">Plan the trade. Size the position. Log the result. Review the lesson.</p>
@@ -1146,7 +1166,7 @@ const VIEWS = { dashboard: viewDashboard, journal: viewJournal, calculator: view
 function render() {
   $('#view-title').textContent = TITLES[view];
   const subEl = $('#view-subtitle'); if (subEl) subEl.textContent = SUBTITLES[view] || '';
-  $$('#nav button').forEach((b) => { const on=b.dataset.view===view; b.classList.toggle('active', on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  $$('#nav button, #tabbar button').forEach((b) => { const on=b.dataset.view===view; b.classList.toggle('active', on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   $('#view').innerHTML = VIEWS[view]();
   renderSideStats();
   wireView();
@@ -1261,8 +1281,9 @@ function wireView() {
 
 /* ---------------- init ---------------- */
 async function init() {
+  const verEl = $('#app-version'); if (verEl) verEl.textContent = `v${APP_VERSION}`;
   await loadState();
-  $$('#nav button').forEach((b) => b.onclick = () => {
+  $$('#nav button, #tabbar button').forEach((b) => b.onclick = () => {
     view = b.dataset.view; render();
     $('#sidebar').classList.remove('open');
   });
@@ -1282,7 +1303,11 @@ async function init() {
     else if (k === 'd') { view = 'dashboard'; render(); }
     else if (k === 'escape') { $('#modal-root').innerHTML = ''; $('#sidebar').classList.remove('open'); }
   });
-  window.addEventListener('resize', () => { if (view === 'dashboard' || view === 'analytics') render(); });
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (view === 'dashboard' || view === 'analytics') render(); }, 160);
+  });
   setInterval(tickClock, 1000);
   tickClock();
   render();

@@ -64,8 +64,14 @@ export function lotSize({ pair, direction = 'BUY', balance, riskPct, entry = nul
       rr = tpPips / slR.pips;
     }
   }
+  // Brokers trade in 0.01 steps: round DOWN so actual risk never
+  // exceeds the planned risk, and report what will really be risked.
+  const lotRounded = Math.floor(lot * 100) / 100;
+  const actualRisk = lotRounded * slR.pips * pipValue;
   return {
-    riskAmt, slPips: slR.pips, lot, perPip: lot * pipValue,
+    riskAmt, slPips: slR.pips, lot, lotRounded, actualRisk,
+    actualRiskPct: balance > 0 ? (actualRisk / balance) * 100 : null,
+    perPip: lot * pipValue,
     tpPips, tpProfit, rr, maxLoss: riskAmt,
     breakevenWinRate: rr ? breakevenWinRate(rr) : null,
   };
@@ -204,6 +210,36 @@ export function computeStats(trades) {
     expectancy: closed.length ? totalPnl / closed.length : 0,
     currentStreak: cur, bestWinStreak: bestWin, bestLossStreak: bestLoss,
     maxDrawdown: maxDD, curve,
+  };
+}
+
+/**
+ * Desk ratios competitors headline (Tradervue drawdown reports,
+ * Edgewonk efficiency): payoff ratio, recovery factor, longest
+ * underwater stretch in trades, average holding time in minutes.
+ * Nulls where the journal cannot honestly support the number.
+ */
+export function performanceRatios(trades) {
+  const s = computeStats(trades);
+  const closed = (trades || []).filter((t) => t.status !== 'OPEN' && num(t.pnl) !== null);
+  let peak = 0, equity = 0, underwater = 0, longestUnderwater = 0;
+  const chrono = [...closed].sort((a, b) =>
+    String(a.openTime || a.createdAt).localeCompare(String(b.openTime || b.createdAt)));
+  for (const t of chrono) {
+    equity += num(t.pnl);
+    if (equity >= peak) { peak = equity; underwater = 0; }
+    else { underwater += 1; longestUnderwater = Math.max(longestUnderwater, underwater); }
+  }
+  const holds = chrono.map((t) => {
+    const o = parseTradeDate(t.openTime), c = parseTradeDate(t.closeTime);
+    return o && c && c >= o ? (c - o) / 60000 : null;
+  }).filter((v) => v !== null);
+  return {
+    payoffRatio: s.avgLoss < 0 ? s.avgWin / Math.abs(s.avgLoss) : null,
+    recoveryFactor: s.maxDrawdown > 0 ? s.totalPnl / s.maxDrawdown : null,
+    longestUnderwater,
+    avgHoldMinutes: holds.length ? holds.reduce((a, b) => a + b, 0) / holds.length : null,
+    holdSample: holds.length,
   };
 }
 

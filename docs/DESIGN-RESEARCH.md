@@ -849,3 +849,69 @@ Table craft / accessibility practice
 review sources disagree on current plan splits; no adopt/reject verdict
 above depends on a competitor price or plan boundary — only on whether
 the capability is honestly computable offline from DCT's own journal data.*
+
+## 16. Ten-cycle maturity run (2026-12-28) — sharp yet smooth
+
+> Dawood: design thora bachkana hai. Direction: mature, serious professional
+> trading terminal — sharp precise grid/edges/tables, smooth Apple motion.
+> Every cycle re-checks TradeZella / TraderSync / Edgewonk / Tradervue.
+
+### Cycle 1/10 — v1.2.1: mature color and typography, single-source version
+
+- **Competitor source:** Tradervue/Edgewonk restrained desk UI vs TradeZella saturated marketing palette (comparison round-up, daytradelab.com/best-trading-journals-for-day-trading-2026)
+- **Gap found:** Bright blue gradients, glow and outline hero text read playful; version string was copied into 5 places (sidebar, About, landing footer, package.json, SW cache) so labels could drift stale
+- **Adopted:** Desaturated steel-blue terminal palette, flatter surfaces, sharper 14/10/7px corners, glow removed, quieter KPI type; APP_VERSION in js/version.js now drives sidebar, Settings About and landing footer, with a test pinning it to package.json and the service-worker cache
+
+### Cycle 2/10 — v1.2.2: table density and numeric precision
+
+- **Competitor source:** Tradervue 100+ dense drill-down reports; TraderSync reports by setup/hour/mistake (alloynodes.com/blog/best-trade-journaling-software)
+- **Gap found:** Tables used left-aligned numerals, tall rows and pill badges — hard to scan like a blotter; realised R was hidden in detail view only
+- **Adopted:** Right-aligned tabular numeric columns, denser 8px rows with zebra hairlines, rectangular desk tags, smaller symbol marks, and a Result R column in every trades table
+
+### Cycle 3/10 — v1.2.3: professional charts: nice ticks, flat steel line, peak marker
+
+- **Competitor source:** TradeZella/TraderSync equity + drawdown reports; Tradervue drawdown periods (help.tradervue.com/article/4092-drawdown-reports)
+- **Gap found:** Equity axis used raw min/max fractions, line had cyan gradient + glow, bars were gradient-filled — arcade look, unreadable axis values
+- **Adopted:** niceTicks() round 1/2/5 axis steps (unit-tested), single 2px steel equity stroke with flat area fill, labelled peak marker, flat green/red bars, palette matched to cycle-1 terminal colors
+
+### Cycle 4/10 — v1.2.4: dashboard hierarchy: numbers first, compact status hero
+
+- **Competitor source:** TradeZella/TraderSync dashboards lead with P&L, win rate and profit factor widgets, not marketing hero (tjtrace.com/best-trading-journal-apps)
+- **Gap found:** Full marketing hero pushed KPIs below the fold every visit; KPI order mixed money and behaviour cards randomly
+- **Adopted:** Hero collapses to a compact greeting/status strip once trades exist (full hero only first-run), KPI grid reordered money-first (balance, PnL, win rate, profit factor, then goal/discipline/streak/drawdown) on a strict 4-column desk grid
+
+### Cycle 5/10 — v1.2.5: trade form UX: grouped sections, symbol autocomplete, sticky actions
+
+- **Competitor source:** Edgewonk structured trade entry (setup, execution, psychology blocks); TraderSync fast manual entry (daytradelab.com/best-trading-journals-for-day-trading-2026)
+- **Gap found:** One undifferentiated 20-field grid; symbol typed blind every time; save button scrolled away; numeric fields opened full keyboard on mobile
+- **Adopted:** Form grouped Trade / Execution / Review with section rules, symbol autocomplete from instruments + journaled symbols, decimal keypads on numeric inputs, sticky save bar
+
+### Cycle 6/10 — v1.2.6: calculator UX: broker lot-step rounding and actual risk
+
+- **Competitor source:** TraderSync/TradeZella position-size tools tied to plan limits; Edgewonk trade-management optimizer (alloynodes.com/blog/best-trade-journaling-software)
+- **Gap found:** Calculator showed exact lot (e.g. 0.0333) that no broker accepts; rounding up silently would exceed planned risk; result panel scrolled away on long forms
+- **Adopted:** lotSize() now rounds DOWN to the 0.01 broker step and reports actual risk + actual risk % (unit-tested, never above plan), UI highlights the tradable lot and warns below the 0.01 minimum, journal handoff uses the rounded lot, result card sticks while scrolling
+
+### Cycle 7/10 — v1.2.7: analytics depth: payoff, recovery factor, underwater, hold time
+
+- **Competitor source:** Tradervue drawdown reports + R expectancy; Edgewonk efficiency analysis (help.tradervue.com/article/4092-drawdown-reports)
+- **Gap found:** Analytics showed totals but not risk-adjusted quality: no payoff ratio, no recovery factor, no drawdown duration, no holding-time read
+- **Adopted:** performanceRatios() pure function (unit-tested) + four KPI cards on Analytics: payoff ratio, recovery factor, longest underwater stretch, average hold time — nulls shown as em-dash where data cannot support the number
+
+### Cycle 8/10 — v1.2.8: mobile bottom tab bar and toolbar fit
+
+- **Competitor source:** Apple HIG tab bars; TradeZella/TraderSync mobile apps lead with bottom navigation (developer.apple.com/design/human-interface-guidelines)
+- **Gap found:** Mobile navigation hid behind a hamburger — two taps to every screen, unlike every competitor app and Apple convention
+- **Adopted:** Frosted bottom tab bar (6 destinations, safe-area aware, 49pt targets, active state synced with sidebar), content/toast padding clears it, journal toolbar wraps cleanly on narrow screens
+
+### Cycle 9/10 — v1.2.9: landing page mature: terminal palette, sharp CTAs, restrained type
+
+- **Competitor source:** Edgewonk/Tradervue serious product pages vs TradeZella high-saturation marketing (setupbook.io/comparison)
+- **Gap found:** Landing still used bright blue gradient, pill CTAs, 80px hero and outline text — a different, younger product than the app after cycles 1-8
+- **Adopted:** Landing tokens aligned to the cycle-1 steel terminal palette, 10px sharp CTAs, solid hero word, tighter type scale and section rhythm, glow shadows removed; frosted header and Apple spring motion kept
+
+### Cycle 10/10 — v1.3.0: final polish: accessibility, performance, email correction
+
+- **Competitor source:** Apple HIG accessibility (focus, contrast, forced colors); competitor apps keep modal focus trapped and resize cheap (developer.apple.com/design/human-interface-guidelines/accessibility)
+- **Gap found:** Confirm modal had no dialog semantics or focus management; window resize re-rendered the whole view per event; an interim contact-email change was wrong for the journal (new address is portfolio-only)
+- **Adopted:** Modal is an alertdialog with initial focus on Cancel and focus restored on close, resize re-render debounced 160ms, stronger focus ring, prefers-contrast and forced-colors support; journal contact email reverted to reach.dawoodtariq@gmail.com everywhere (landing + README, 3 occurrences) and interim changelog/research claims corrected
