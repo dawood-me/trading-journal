@@ -12,6 +12,76 @@ versions follow [Semantic Versioning](docs/VERSIONING.md).
 - Login screen (same account on all three apps).
 - Release-signed APK with Dawood's keystore (Play Store ready).
 
+## [1.3.0] — 2026-12-28
+
+Cycle 10/10 — final polish: accessibility, performance, email correction.
+
+### Changed
+- Modal is an alertdialog with initial focus on Cancel and focus restored on close, resize re-render debounced 160ms, stronger focus ring, prefers-contrast and forced-colors support; journal contact email reverted to reach.dawoodtariq@gmail.com everywhere (landing + README, 3 occurrences) and interim changelog/research claims corrected
+
+## [1.2.9] — 2026-12-28
+
+Cycle 9/10 — landing page mature: terminal palette, sharp CTAs, restrained type.
+
+### Changed
+- Landing tokens aligned to the cycle-1 steel terminal palette, 10px sharp CTAs, solid hero word, tighter type scale and section rhythm, glow shadows removed; frosted header and Apple spring motion kept
+
+## [1.2.8] — 2026-12-28
+
+Cycle 8/10 — mobile bottom tab bar and toolbar fit.
+
+### Changed
+- Frosted bottom tab bar (6 destinations, safe-area aware, 49pt targets, active state synced with sidebar), content/toast padding clears it, journal toolbar wraps cleanly on narrow screens
+
+## [1.2.7] — 2026-12-28
+
+Cycle 7/10 — analytics depth: payoff, recovery factor, underwater, hold time.
+
+### Changed
+- performanceRatios() pure function (unit-tested) + four KPI cards on Analytics: payoff ratio, recovery factor, longest underwater stretch, average hold time — nulls shown as em-dash where data cannot support the number
+
+## [1.2.6] — 2026-12-28
+
+Cycle 6/10 — calculator UX: broker lot-step rounding and actual risk.
+
+### Changed
+- lotSize() now rounds DOWN to the 0.01 broker step and reports actual risk + actual risk % (unit-tested, never above plan), UI highlights the tradable lot and warns below the 0.01 minimum, journal handoff uses the rounded lot, result card sticks while scrolling
+
+## [1.2.5] — 2026-12-28
+
+Cycle 5/10 — trade form UX: grouped sections, symbol autocomplete, sticky actions.
+
+### Changed
+- Form grouped Trade / Execution / Review with section rules, symbol autocomplete from instruments + journaled symbols, decimal keypads on numeric inputs, sticky save bar
+
+## [1.2.4] — 2026-12-28
+
+Cycle 4/10 — dashboard hierarchy: numbers first, compact status hero.
+
+### Changed
+- Hero collapses to a compact greeting/status strip once trades exist (full hero only first-run), KPI grid reordered money-first (balance, PnL, win rate, profit factor, then goal/discipline/streak/drawdown) on a strict 4-column desk grid
+
+## [1.2.3] — 2026-12-28
+
+Cycle 3/10 — professional charts: nice ticks, flat steel line, peak marker.
+
+### Changed
+- niceTicks() round 1/2/5 axis steps (unit-tested), single 2px steel equity stroke with flat area fill, labelled peak marker, flat green/red bars, palette matched to cycle-1 terminal colors
+
+## [1.2.2] — 2026-12-28
+
+Cycle 2/10 — table density and numeric precision.
+
+### Changed
+- Right-aligned tabular numeric columns, denser 8px rows with zebra hairlines, rectangular desk tags, smaller symbol marks, and a Result R column in every trades table
+
+## [1.2.1] — 2026-12-28
+
+Cycle 1/10 — mature color and typography, single-source version.
+
+### Changed
+- Desaturated steel-blue terminal palette, flatter surfaces, sharper 14/10/7px corners, glow removed, quieter KPI type; APP_VERSION in js/version.js now drives sidebar, Settings About and landing footer, with a test pinning it to package.json and the service-worker cache
+
 ## [1.2.0] — 2026-12-28
 
 Perfection pass (research round 2 + comparison + testing loop).

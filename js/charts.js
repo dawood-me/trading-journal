@@ -1,9 +1,9 @@
 // Dependency-free canvas charts (works offline in Electron + web).
 // Palette aligned with the app theme: blue→cyan accent, soft green/red,
 // hairline blue-tinted grid, muted labels.
-const BLUE = '#3b82f6', CYAN = '#22d3ee';
-const GREEN = '#2fbf71', RED = '#f0524f';
-const GRID = 'rgba(148,178,255,.09)', TEXT = '#8494b8', INK = '#e8eefc';
+const BLUE = '#4f83cc', CYAN = '#7aa5d8';
+const GREEN = '#3fb97a', RED = '#e05d5d';
+const GRID = 'rgba(148,178,219,.10)', TEXT = '#8fa3bd', INK = '#e8eef7';
 const FONT = 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
 
 /* ---------------- shared plumbing: state, tooltip, resize ---------------- */
@@ -210,6 +210,20 @@ function labelPad(ctx, labels, min = 44, max = 88) {
   return Math.max(min, Math.min(max, widest + 16));
 }
 
+/* Round axis ticks (1/2/5 x 10^n) covering [min,max] — desk charts
+   never label an axis $1,137.42. Pure + unit-tested. */
+export function niceTicks(min, max, count = 5) {
+  if (!Number.isFinite(min) || !Number.isFinite(max) || count < 2) return [];
+  if (min === max) { min -= 1; max += 1; }
+  const rawStep = (max - min) / (count - 1);
+  const mag = 10 ** Math.floor(Math.log10(rawStep));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= rawStep) || 10 * mag;
+  const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+  const ticks = [];
+  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 1e9) / 1e9);
+  return ticks;
+}
+
 /* ---------------- line chart ---------------- */
 
 // Catmull-Rom → cubic bezier, control-point Y clamped to the segment's
@@ -244,7 +258,8 @@ function drawLine(canvas, s) {
   const spanPad = (max - min) * 0.08;
   min -= spanPad; max += spanPad;
 
-  const ticks = Array.from({ length: 5 }, (_, i) => min + ((max - min) * i) / 4);
+  const ticks = niceTicks(min, max, 5);
+  min = Math.min(min, ticks[0]); max = Math.max(max, ticks[ticks.length - 1]);
   const pad = { l: labelPad(ctx, ticks.map(fmt)), r: 18, t: 16, b: 28 };
   const plotW = w - pad.l - pad.r, plotH = h - pad.t - pad.b;
   const X = (i) => (points.length === 1 ? pad.l + plotW / 2 : pad.l + (i / (points.length - 1)) * plotW);
@@ -273,9 +288,8 @@ function drawLine(canvas, s) {
   if (pts.length > 1) {
     // gradient area fill
     const area = ctx.createLinearGradient(0, pad.t, 0, h - pad.b);
-    area.addColorStop(0, 'rgba(59,130,246,.32)');
-    area.addColorStop(0.55, 'rgba(34,211,238,.12)');
-    area.addColorStop(1, 'rgba(34,211,238,0)');
+    area.addColorStop(0, 'rgba(79,131,204,.20)');
+    area.addColorStop(1, 'rgba(79,131,204,0)');
     ctx.beginPath();
     smoothPath(ctx, pts);
     ctx.lineTo(pts[pts.length - 1].x, h - pad.b);
@@ -283,16 +297,19 @@ function drawLine(canvas, s) {
     ctx.closePath();
     ctx.fillStyle = area; ctx.fill();
 
-    // line: soft glow pass, then blue→cyan stroke
-    const stroke = ctx.createLinearGradient(pad.l, 0, w - pad.r, 0);
-    stroke.addColorStop(0, BLUE); stroke.addColorStop(1, CYAN);
+    // line: one precise steel stroke, no glow (terminal, not arcade)
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.beginPath(); smoothPath(ctx, pts);
-    ctx.strokeStyle = 'rgba(59,130,246,.16)'; ctx.lineWidth = 7; ctx.stroke();
-    ctx.beginPath(); smoothPath(ctx, pts);
-    ctx.shadowColor = 'rgba(59,130,246,.55)'; ctx.shadowBlur = 10;
-    ctx.strokeStyle = stroke; ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = BLUE; ctx.lineWidth = 2; ctx.stroke();
+    // peak marker: highest equity point, labelled like a desk chart
+    const peakI = points.reduce((bi, p, i) => (p.equity > points[bi].equity ? i : bi), 0);
+    if (peakI !== points.length - 1 && points[peakI].equity > 0) {
+      const pp = pts[peakI];
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.arc(pp.x, pp.y, 3, 0, Math.PI * 2); ctx.fill();
+      setFont(ctx, 600, 10.5, TEXT); ctx.textAlign = 'center';
+      ctx.fillText(`peak ${fmt(points[peakI].equity)}`, pp.x, Math.max(pad.t + 4, pp.y - 9));
+    }
   }
 
   // hover crosshair + point
@@ -302,7 +319,7 @@ function drawLine(canvas, s) {
     ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(p.x, pad.t); ctx.lineTo(p.x, h - pad.b); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(34,211,238,.20)';
+    ctx.fillStyle = 'rgba(122,165,216,.20)';
     ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
@@ -414,11 +431,8 @@ function drawBars(canvas, s) {
       ctx.fillStyle = 'rgba(132,148,184,.40)';
       rr(ctx, x, zeroY - 1, bw, 2, 1); ctx.fill();
     } else {
-      const grad = ctx.createLinearGradient(0, y, 0, y + Math.max(bh, 2));
-      if (positive) { grad.addColorStop(0, GREEN); grad.addColorStop(1, 'rgba(47,191,113,.55)'); }
-      else { grad.addColorStop(0, 'rgba(240,82,79,.55)'); grad.addColorStop(1, RED); }
       barPath(ctx, x, y, bw, Math.max(bh, 2), positive);
-      ctx.fillStyle = grad; ctx.fill();
+      ctx.fillStyle = positive ? GREEN : RED; ctx.fill();
       if (s.hover === i) {
         ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill();
       }
