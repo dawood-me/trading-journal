@@ -11,7 +11,7 @@ function createWindow() {
     minWidth: 980,
     minHeight: 640,
     backgroundColor: '#0b1220',
-    title: 'Trading Journal — DevServices',
+    title: 'TradePulse — Trading Journal by DevServices',
     icon: path.join(__dirname, '..', 'assets', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
