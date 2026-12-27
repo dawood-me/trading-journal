@@ -1,0 +1,31 @@
+{
+  "background_color": "#0b1220",
+  "description": "Complete trading journal and position-size calculator by Dawood Tariq (DevServices).",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "assets/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "assets/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "assets/icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "name": "Trading Journal \u2014 DevServices",
+  "orientation": "portrait-primary",
+  "scope": ".",
+  "short_name": "Trading Journal",
+  "start_url": "app.html",
+  "theme_color": "#1d4ed8"
+}
