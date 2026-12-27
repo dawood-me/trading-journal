@@ -12,7 +12,7 @@ One codebase, four surfaces: a landing **website**, an installable **web app / P
 a **Windows desktop app** (Electron) and an **Android APK** (Capacitor) —
 same name, same icon, same UI, same calculation engine everywhere.
 
-![Version](https://img.shields.io/badge/version-1.2.0-2563eb?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.3.0-2563eb?style=for-the-badge)
 ![Web](https://img.shields.io/badge/Web-PWA-1d4ed8?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-Desktop-0ea5e9?style=for-the-badge)
 ![Android](https://img.shields.io/badge/Android-APK-22c55e?style=for-the-badge)
@@ -266,6 +266,6 @@ Built by **Dawood Tariq** · [DevServices](https://portfolio-web.great-site.net/
 [LinkedIn](https://linkedin.com/in/dawood-capital) ·
 [GitHub](https://github.com/dawood-me)
 
-*DCT Trade Journal v1.2.0 — Plan the trade. Size the position. Log the result. Review the lesson.*
+*DCT Trade Journal v1.3.0 — Plan the trade. Size the position. Log the result. Review the lesson.*
 
 </div>
