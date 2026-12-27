@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TradePulse — Trading Journal by DevServices | Journal, Calculator & Analytics</title>
-<meta name="description" content="TradePulse — Trading Journal by DevServices. A complete trading journal and position-size calculator by Dawood Tariq. Web, Windows desktop and Android — one app, your data stays yours." />
+<title>DCT Trade Journal by DevServices | Journal, Calculator &amp; Analytics</title>
+<meta name="description" content="DCT Trade Journal by DevServices. A complete trading journal and position-size calculator by Dawood Tariq. Web, Windows desktop and Android — one app, your data stays yours." />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="TradePulse — Trading Journal by DevServices" />
+<meta property="og:title" content="DCT Trade Journal by DevServices" />
 <meta property="og:description" content="Journal, calculator, analytics and daily review — web, Windows and Android, one app." />
 <meta property="og:image" content="https://dawood-me.github.io/trading-journal/assets/banner.png" />
 <meta property="og:image:width" content="1280" />
@@ -15,147 +15,469 @@
 <link rel="icon" href="assets/favicon.ico" sizes="any" />
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png" />
-<meta name="theme-color" content="#1d4ed8" />
+<meta name="theme-color" content="#080e1a" />
 <link rel="stylesheet" href="css/landing.css" />
 </head>
 <body>
-<header>
+
+<!-- Inline SVG icon sprite (stroke icons, no icon font, no CDN) -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 6.5h7"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 14 4-4 3 3 5-6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2.5 12h4l2.5-6 4 12 2.5-6h6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M9 21h6M12 17v4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.6 3.9 5.8 3.9 9.5s-1.3 6.9-3.9 9.5c-2.6-2.6-3.9-5.8-3.9-9.5S9.4 5.1 12 2.5z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.8-4.8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.8 4.5 5.5v6c0 4.8 3.2 8 7.5 9.7 4.3-1.7 7.5-4.9 7.5-9.7v-6L12 2.8z"/><path d="m9 11.8 2.2 2.2L15.4 9.8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+</svg>
+
+<header class="site-head">
   <div class="wrap nav">
-    <a class="brand" href="./"><img src="assets/icon.png" alt="TradePulse icon" />Trade<span>Pulse</span></a>
-    <nav class="nav-links">
+    <a class="brand" href="./" aria-label="DCT Trade Journal home">
+      <img src="assets/icon.png" alt="" width="36" height="36" />
+      <span class="brand-name"><span>DCT</span> Trade Journal</span>
+      <span class="brand-sub">by DevServices</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
       <a href="#features">Features</a>
       <a href="#how">How it works</a>
       <a href="#faq">FAQ</a>
-      <a class="btn btn-grad btn-small" href="app.html">Open Web App</a>
+      <a class="btn btn-primary btn-small" href="app.html">Open Web App</a>
     </nav>
   </div>
 </header>
 
-<div class="wrap hero">
-  <span class="badge">TRADEPULSE · WEB · WINDOWS · ANDROID — ONE APP</span>
-  <h1>Trade. Journal. <span class="outline">Improve.</span></h1>
-  <p><strong>TradePulse</strong> is the complete trading journal and position-size calculator by DevServices — log every trade, size every position with precision, and turn your mistakes into your edge.</p>
-  <div class="cta-row">
-    <a class="btn btn-grad" href="app.html">Open Web App →</a>
-    <a class="btn btn-ghost" href="https://github.com/dawood-me/trading-journal/releases/latest">Download for Windows</a>
-    <a class="btn btn-ghost" href="https://github.com/dawood-me/trading-journal/releases/latest">Download APK</a>
-  </div>
-  <p class="cta-note">Free · No account needed · Your data stays on your device</p>
+<main>
+  <!-- ================= HERO ================= -->
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>DCT Trade Journal · Web · Windows · Android — one app</p>
+      <h1>Trade. Journal. <span class="outline">Improve.</span></h1>
+      <p class="hero-sub"><strong>DCT Trade Journal</strong> is the complete trading journal and position-size calculator by DevServices — log every trade, size every position with precision, and turn your mistakes into your edge.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="app.html">Open Web App <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-ghost" href="https://github.com/dawood-me/trading-journal/releases/latest"><svg class="ico" aria-hidden="true"><use href="#i-monitor"/></svg>Download for Windows</a>
+        <a class="btn btn-ghost" href="https://github.com/dawood-me/trading-journal/releases/latest"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg>Download APK</a>
+      </div>
+      <p class="cta-note">
+        <span><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>Free</span>
+        <span><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>No account needed</span>
+        <span><svg class="ico ico-xs" aria-hidden="true"><use href="#i-lock"/></svg>Your data stays on your device</span>
+      </p>
 
-  <div class="mockups">
-    <div class="laptop">
-      <div class="bar"><i></i><i></i><i></i></div>
-      <div class="screen">
-        <div class="kpi-row">
-          <div class="mini-kpi"><small>Total PnL</small><b class="pos">+$1,284</b></div>
-          <div class="mini-kpi"><small>Win rate</small><b>57%</b></div>
-          <div class="mini-kpi"><small>Profit factor</small><b>1.94</b></div>
+      <!-- Product preview -->
+      <div class="preview" role="img" aria-label="Preview of the DCT Trade Journal dashboard: equity curve, calendar heatmap and recent trades, next to the mobile position calculator.">
+        <div class="browser" aria-hidden="true">
+          <div class="browser-bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="url-pill"><svg class="ico ico-xs"><use href="#i-lock"/></svg>dawood-me.github.io/trading-journal/app.html</span>
+            <span class="browser-bar-spacer"></span>
+          </div>
+          <div class="dash">
+            <div class="rail">
+              <span class="rail-logo"><svg class="ico"><use href="#i-pulse"/></svg></span>
+              <span class="rail-item is-active"><svg class="ico"><use href="#i-grid"/></svg></span>
+              <span class="rail-item"><svg class="ico"><use href="#i-book"/></svg></span>
+              <span class="rail-item"><svg class="ico"><use href="#i-calc"/></svg></span>
+              <span class="rail-item"><svg class="ico"><use href="#i-chart"/></svg></span>
+              <span class="rail-item"><svg class="ico"><use href="#i-cal"/></svg></span>
+              <span class="rail-item rail-foot"><svg class="ico"><use href="#i-gear"/></svg></span>
+            </div>
+            <div class="dash-main">
+              <div class="dash-head">
+                <div>
+                  <p class="dash-title">Dashboard</p>
+                  <p class="dash-sub">December 2026 · All markets</p>
+                </div>
+                <span class="session-pill"><span class="live-dot"></span>Session <b class="num">01:24:36</b></span>
+              </div>
+
+              <div class="kpi-row">
+                <div class="kpi">
+                  <p class="kpi-label">Total PnL</p>
+                  <p class="kpi-value num pos">+$1,284.50</p>
+                  <p class="kpi-foot"><span class="delta delta-pos num">▲ 12.4%</span><span class="kpi-note">vs last month</span></p>
+                  <svg class="kpi-spark" viewBox="0 0 96 28" preserveAspectRatio="none"><path d="M1 23 C14 21, 22 24, 34 17 S58 13, 70 9 S88 5, 95 2" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round"/></svg>
+                </div>
+                <div class="kpi">
+                  <p class="kpi-label">Win rate</p>
+                  <p class="kpi-value num">57.1%</p>
+                  <p class="kpi-foot"><span class="delta delta-pos num">▲ 3.2 pts</span><span class="kpi-note">42 trades</span></p>
+                </div>
+                <div class="kpi">
+                  <p class="kpi-label">Profit factor</p>
+                  <p class="kpi-value num">1.94</p>
+                  <p class="kpi-foot"><span class="delta num">Avg win $96</span><span class="kpi-note">avg loss $49</span></p>
+                </div>
+                <div class="kpi">
+                  <p class="kpi-label">Expectancy</p>
+                  <p class="kpi-value num pos">+$18.40</p>
+                  <p class="kpi-foot"><span class="delta num">+0.37R</span><span class="kpi-note">per trade</span></p>
+                </div>
+              </div>
+
+              <div class="dash-grid">
+                <div class="card equity-card">
+                  <div class="card-head">
+                    <p class="card-title">Equity curve</p>
+                    <span class="range-tabs"><span>1M</span><span class="is-on">3M</span><span>All</span></span>
+                  </div>
+                  <div class="equity-chart">
+                    <svg viewBox="0 0 560 190" preserveAspectRatio="none" class="equity-svg">
+                      <defs>
+                        <linearGradient id="eq-fill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#3b82f6" stop-opacity=".34"/>
+                          <stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+                        </linearGradient>
+                      </defs>
+                      <g class="grid-lines">
+                        <line x1="0" y1="38" x2="560" y2="38"/><line x1="0" y1="86" x2="560" y2="86"/>
+                        <line x1="0" y1="134" x2="560" y2="134"/><line x1="0" y1="182" x2="560" y2="182"/>
+                      </g>
+                      <path d="M0 168 C48 164, 76 172, 112 154 S176 132, 216 138 S292 112, 332 96 S420 74, 462 52 S532 30, 552 20 L552 190 L0 190 Z" fill="url(#eq-fill)"/>
+                      <path d="M0 168 C48 164, 76 172, 112 154 S176 132, 216 138 S292 112, 332 96 S420 74, 462 52 S532 30, 552 20" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/>
+                      <circle cx="552" cy="20" r="9" fill="#3b82f6" opacity=".22"/>
+                      <circle cx="552" cy="20" r="4" fill="#93c5fd" stroke="#080e1a" stroke-width="1.6"/>
+                    </svg>
+                    <span class="chart-tip num">+$1,284.50<small>28 Dec</small></span>
+                    <div class="axis-row num"><span>Oct</span><span>Nov</span><span>Dec</span></div>
+                  </div>
+                </div>
+
+                <div class="card heat-card">
+                  <div class="card-head">
+                    <p class="card-title">December</p>
+                    <span class="heat-total num pos">+$612</span>
+                  </div>
+                  <div class="heat-week num"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+                  <div class="heat num">
+                    <span class="h-e">1</span><span class="h-p2">2</span><span class="h-p1">3</span><span class="h-n1">4</span><span class="h-p3">5</span><span class="h-e">6</span><span class="h-e">7</span>
+                    <span class="h-p1">8</span><span class="h-n2">9</span><span class="h-p2">10</span><span class="h-p1">11</span><span class="h-p3">12</span><span class="h-e">13</span><span class="h-e">14</span>
+                    <span class="h-n1">15</span><span class="h-p2">16</span><span class="h-p3">17</span><span class="h-p1">18</span><span class="h-n1">19</span><span class="h-e">20</span><span class="h-e">21</span>
+                    <span class="h-p2">22</span><span class="h-p1">23</span><span class="h-e">24</span><span class="h-e">25</span><span class="h-p3">26</span><span class="h-e">27</span><span class="h-today">28</span>
+                  </div>
+                  <p class="heat-legend"><span class="h-n2 sw"></span>Loss<span class="heat-legend-sp"></span>Profit<span class="h-p3 sw"></span></p>
+                </div>
+              </div>
+
+              <div class="card trades-card">
+                <div class="card-head">
+                  <p class="card-title">Recent trades</p>
+                  <span class="card-link">View journal</span>
+                </div>
+                <div class="trade-row trade-head num"><span>Symbol</span><span class="t-setup">Setup</span><span class="t-r">R</span><span class="t-pnl">PnL</span></div>
+                <div class="trade-row">
+                  <span class="t-sym"><b>XAUUSD</b><span class="dir dir-long">Long</span></span>
+                  <span class="t-setup">Breakout · H1</span><span class="t-r num pos">+2.5R</span>
+                  <span class="t-pnl"><span class="pnl pnl-pos num">+$125.00</span></span>
+                </div>
+                <div class="trade-row">
+                  <span class="t-sym"><b>EURUSD</b><span class="dir dir-short">Short</span></span>
+                  <span class="t-setup">Range fade · M15</span><span class="t-r num neg">−1.0R</span>
+                  <span class="t-pnl"><span class="pnl pnl-neg num">−$60.00</span></span>
+                </div>
+                <div class="trade-row">
+                  <span class="t-sym"><b>XAUUSD</b><span class="dir dir-short">Short</span></span>
+                  <span class="t-setup">Liquidity sweep · H4</span><span class="t-r num pos">+3.1R</span>
+                  <span class="t-pnl"><span class="pnl pnl-pos num">+$250.00</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <svg class="spark" viewBox="0 0 600 90" preserveAspectRatio="none" aria-hidden="true">
-          <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#3b82f6" stop-opacity=".45"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
-          </linearGradient></defs>
-          <path d="M0,78 L70,70 L140,76 L210,54 L280,60 L350,38 L420,46 L490,24 L600,10 L600,90 L0,90 Z" fill="url(#g)"/>
-          <path d="M0,78 L70,70 L140,76 L210,54 L280,60 L350,38 L420,46 L490,24 L600,10" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linejoin="round"/>
-        </svg>
-        <div class="row"><span><b>XAUUSD</b> · LONG · Breakout</span><b class="pos">+$125.00</b></div>
-        <div class="row"><span><b>EURUSD</b> · SHORT · Range fade</span><b class="neg">-$60.00</b></div>
-        <div class="row"><span><b>XAUUSD</b> · SHORT · Liquidity sweep</span><b class="pos">+$250.00</b></div>
+
+        <div class="phone" aria-hidden="true">
+          <div class="phone-screen">
+            <div class="phone-status num"><span>9:41</span><span class="notch"></span><span class="phone-batt"><i></i></span></div>
+            <p class="phone-title">Calculator</p>
+            <div class="seg"><span class="is-on">Lot size</span><span>P&amp;L</span><span>R:R</span><span>Pips</span></div>
+            <div class="field"><span>Instrument</span><b>XAUUSD <span class="field-chev">▾</span></b></div>
+            <div class="field-row">
+              <div class="field"><span>Balance</span><b class="num">$5,000</b></div>
+              <div class="field"><span>Risk</span><b class="num">1.0%</b></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><span>Entry</span><b class="num">2,650.00</b></div>
+              <div class="field"><span>Stop loss</span><b class="num">2,645.00</b></div>
+            </div>
+            <div class="lot-result">
+              <p class="lot-label">Lot size</p>
+              <p class="lot-value num">0.10<span>lots</span></p>
+              <p class="lot-sub num">Risk $50.00 · $1.00 / pip · 50 pips</p>
+            </div>
+            <div class="phone-rows num">
+              <p><span>Take profit (1 : 2)</span><b class="pos">+$100.00</b></p>
+              <p><span>Margin required</span><b>$265.00</b></p>
+            </div>
+            <a class="btn btn-primary phone-cta" href="app.html" tabindex="-1">Calculate yours</a>
+            <div class="phone-nav">
+              <span><svg class="ico"><use href="#i-grid"/></svg></span>
+              <span><svg class="ico"><use href="#i-book"/></svg></span>
+              <span class="is-on"><svg class="ico"><use href="#i-calc"/></svg></span>
+              <span><svg class="ico"><use href="#i-chart"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="preview-note">Illustrative preview with sample data — open the app to see yours.</p>
+    </div>
+  </section>
+
+  <!-- ================= STATS ================= -->
+  <section class="stats" aria-label="DCT Trade Journal at a glance">
+    <div class="wrap stats-grid">
+      <div class="stat"><p class="stat-value num">6</p><p class="stat-label">Instruments with exact pip values — XAUUSD to DXY</p></div>
+      <div class="stat"><p class="stat-value num">5</p><p class="stat-label">Calculator tools — lot, P&amp;L, R:R, pips &amp; growth</p></div>
+      <div class="stat"><p class="stat-value num">3</p><p class="stat-label">Platforms, one codebase — web, Windows, Android</p></div>
+      <div class="stat"><p class="stat-value num">100%</p><p class="stat-label">Offline &amp; private — your data never leaves your device</p></div>
+    </div>
+  </section>
+
+  <!-- ================= FEATURES ================= -->
+  <section id="features" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">Everything in one place</p>
+        <h2>Built for traders who review</h2>
+        <p>Not another spreadsheet. A focused workspace for planning, executing and learning from every trade.</p>
+      </div>
+
+      <!-- Journal -->
+      <div class="feature-row">
+        <div class="feature-copy">
+          <p class="feature-kicker"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Trade journal</p>
+          <h3>Every trade, written down while it still matters</h3>
+          <p>Symbol, market, direction, entry and exit, SL/TP, lot, setup and timeframe — with PnL and planned R:R calculated for you, plus chart screenshots attached to the trade.</p>
+          <ul class="ticks">
+            <li><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>Auto PnL, R multiple and planned risk:reward</li>
+            <li><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>Search and filter your whole history in seconds</li>
+            <li><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>Any symbol or market — forex, gold, crypto, PSX, indices</li>
+          </ul>
+        </div>
+        <div class="feature-visual" aria-hidden="true">
+          <div class="mock">
+            <div class="mock-toolbar">
+              <span class="search-pill"><svg class="ico ico-xs"><use href="#i-search"/></svg>Search trades…</span>
+              <span class="chip is-on">All</span><span class="chip">XAUUSD</span><span class="chip">Wins</span><span class="chip">Losses</span>
+            </div>
+            <div class="j-row j-head num"><span>Date</span><span>Symbol</span><span class="j-setup">Setup</span><span class="j-emo">Emotion</span><span class="j-pnl">PnL</span></div>
+            <div class="j-row"><span class="num j-date">28 Dec</span><span class="t-sym"><b>XAUUSD</b><span class="dir dir-long">Long</span></span><span class="j-setup">Breakout</span><span class="j-emo">Calm</span><span class="j-pnl"><span class="pnl pnl-pos num">+$125.00</span></span></div>
+            <div class="j-row"><span class="num j-date">27 Dec</span><span class="t-sym"><b>GBPUSD</b><span class="dir dir-long">Long</span></span><span class="j-setup">Trend pullback</span><span class="j-emo">Confident</span><span class="j-pnl"><span class="pnl pnl-pos num">+$84.20</span></span></div>
+            <div class="j-row"><span class="num j-date">26 Dec</span><span class="t-sym"><b>EURUSD</b><span class="dir dir-short">Short</span></span><span class="j-setup">Range fade</span><span class="j-emo">FOMO</span><span class="j-pnl"><span class="pnl pnl-neg num">−$60.00</span></span></div>
+            <div class="j-row"><span class="num j-date">24 Dec</span><span class="t-sym"><b>XAGUSD</b><span class="dir dir-short">Short</span></span><span class="j-setup">Liquidity sweep</span><span class="j-emo">Calm</span><span class="j-pnl"><span class="pnl pnl-pos num">+$142.75</span></span></div>
+            <div class="mock-foot num"><span>42 trades</span><span>Net <b class="pos">+$1,284.50</b></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calculator -->
+      <div class="feature-row is-reversed">
+        <div class="feature-copy">
+          <p class="feature-kicker"><svg class="ico" aria-hidden="true"><use href="#i-calc"/></svg>Position calculator</p>
+          <h3>Exact lot size, before you click buy or sell</h3>
+          <p>Lot size, P&amp;L, risk:reward and pips for XAUUSD, EURUSD, GBPUSD, XAGUSD, USOIL and DXY — each with its correct pip value and size, from unit-tested formulas.</p>
+          <ul class="ticks">
+            <li><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>Risk %, $/pip, margin and TP profit in one view</li>
+            <li><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>Growth tools — compounding &amp; drawdown recovery</li>
+            <li><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>One click sends the setup straight into your journal</li>
+          </ul>
+        </div>
+        <div class="feature-visual" aria-hidden="true">
+          <div class="mock">
+            <div class="mock-toolbar">
+              <span class="chip is-on">XAUUSD</span><span class="chip">EURUSD</span><span class="chip">GBPUSD</span><span class="chip">XAGUSD</span><span class="chip">USOIL</span><span class="chip">DXY</span>
+            </div>
+            <div class="calc-grid num">
+              <div class="field"><span>Balance</span><b>$5,000.00</b></div>
+              <div class="field"><span>Risk</span><b>1.0% · $50</b></div>
+              <div class="field"><span>Stop loss</span><b>50 pips</b></div>
+              <div class="field"><span>Take profit</span><b>100 pips</b></div>
+            </div>
+            <div class="calc-result num">
+              <div>
+                <p class="lot-label">Lot size</p>
+                <p class="calc-lot">0.10<span>lots</span></p>
+              </div>
+              <div class="calc-bars">
+                <p><span>Risk</span><span class="bar bar-risk"><i style="width:33%"></i></span><b class="neg">−$50</b></p>
+                <p><span>Reward</span><span class="bar bar-reward"><i style="width:66%"></i></span><b class="pos">+$100</b></p>
+                <p class="calc-rr">Risk : reward <b>1 : 2.00</b></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analytics -->
+      <div class="feature-row">
+        <div class="feature-copy">
+          <p class="feature-kicker"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>Analytics</p>
+          <h3>See exactly where your edge — and your leaks — are</h3>
+          <p>Equity curve, daily PnL, win rate, profit factor, expectancy, streaks and max drawdown, broken down by market, symbol, setup and emotion. Patterns you can't argue with.</p>
+          <ul class="ticks">
+            <li><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>Breakdowns by setup, symbol, market and emotion</li>
+            <li><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>Expectancy, streaks and max drawdown at a glance</li>
+            <li><svg class="ico ico-xs" aria-hidden="true"><use href="#i-check"/></svg>Calendar heatmap of every trading day</li>
+          </ul>
+        </div>
+        <div class="feature-visual" aria-hidden="true">
+          <div class="mock">
+            <div class="mock-head">
+              <p class="card-title">PnL by setup &amp; emotion</p>
+              <span class="chip is-on num">December</span>
+            </div>
+            <div class="breakdown num">
+              <p><span class="b-label">Breakout</span><span class="bar bar-reward"><i style="width:100%"></i></span><b class="pos">+$640</b></p>
+              <p><span class="b-label">Liquidity sweep</span><span class="bar bar-reward"><i style="width:66%"></i></span><b class="pos">+$420</b></p>
+              <p><span class="b-label">Calm execution</span><span class="bar bar-reward"><i style="width:52%"></i></span><b class="pos">+$335</b></p>
+              <p><span class="b-label">Range fade</span><span class="bar bar-risk"><i style="width:17%"></i></span><b class="neg">−$110</b></p>
+              <p><span class="b-label">FOMO entries</span><span class="bar bar-risk"><i style="width:29%"></i></span><b class="neg">−$185</b></p>
+            </div>
+            <div class="mock-foot num">
+              <span>Max drawdown <b class="neg">−4.2%</b></span>
+              <span>Best streak <b>W5</b></span>
+              <span>Expectancy <b class="pos">+0.37R</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Remaining features -->
+      <div class="cards">
+        <article class="feature-card">
+          <span class="icon-tile"><svg class="ico" aria-hidden="true"><use href="#i-pulse"/></svg></span>
+          <h3>Psychology tracking</h3>
+          <p>Tag every trade with your emotion and an execution rating, then write the explanation, doubts, mistakes and lesson. See exactly what FOMO costs you.</p>
+        </article>
+        <article class="feature-card">
+          <span class="icon-tile"><svg class="ico" aria-hidden="true"><use href="#i-pen"/></svg></span>
+          <h3>Daily review</h3>
+          <p>Session stopwatch, today's PnL, reflection and tomorrow's goals — the 5-minute habit that separates consistent traders from gamblers.</p>
+        </article>
+        <article class="feature-card">
+          <span class="icon-tile"><svg class="ico" aria-hidden="true"><use href="#i-sync"/></svg></span>
+          <h3>Sync &amp; your data</h3>
+          <p>Works fully offline on web, Windows and Android. JSON backup, CSV export/import, and a shared database layer ready to connect all three apps.</p>
+        </article>
       </div>
     </div>
-    <div class="phone">
-      <div class="screen">
-        <div class="notch"></div>
-        <small style="color:var(--muted);letter-spacing:1.4px;font-weight:700">LOT SIZE</small>
-        <div style="font-size:40px;font-weight:850;margin:4px 0">0.10</div>
-        <div class="row"><span>Risk 1% of $5,000</span><b>$50</b></div>
-        <div class="row"><span>SL distance</span><b>50 pips</b></div>
-        <div class="row"><span>R : R</span><b>1 : 2.00</b></div>
-        <div class="row"><span>TP profit</span><b class="pos">+$100</b></div>
-        <a class="btn btn-grad" href="app.html" style="display:block;text-align:center;margin-top:16px">Calculate yours</a>
+  </section>
+
+  <!-- ================= HOW ================= -->
+  <section id="how" class="section section-tight">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">How it works</p>
+        <h2>Three steps, every session</h2>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <p class="step-num num">01</p>
+          <h3>Size the position</h3>
+          <p>Enter balance, risk % and stop loss. Get the exact lot size, $/pip, R:R and margin before you click buy or sell.</p>
+        </li>
+        <li class="step">
+          <p class="step-num num">02</p>
+          <h3>Log the trade</h3>
+          <p>One click sends the setup into your journal. Add emotion, screenshot and your reasoning while it's fresh.</p>
+        </li>
+        <li class="step">
+          <p class="step-num num">03</p>
+          <h3>Review &amp; improve</h3>
+          <p>Close the day with analytics and a short reflection. Your patterns — good and bad — become impossible to ignore.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================= FAQ ================= -->
+  <section id="faq" class="section section-tight">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">FAQ</p>
+        <h2>Questions, answered</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Is it really free?<span class="faq-mark" aria-hidden="true"></span></summary>
+          <p>Yes. The web app, Windows app and Android APK are free, with no account and no ads. Your journal data is stored on your own device.</p>
+        </details>
+        <details>
+          <summary>Which instruments does the calculator support?<span class="faq-mark" aria-hidden="true"></span></summary>
+          <p>XAUUSD, EURUSD, GBPUSD, XAGUSD, USOIL and DXY with correct pip values and sizes. The journal itself accepts any symbol and market, including crypto, PSX and indices.</p>
+        </details>
+        <details>
+          <summary>Where is my data stored?<span class="faq-mark" aria-hidden="true"></span></summary>
+          <p>Locally: browser storage on the web, an app-data file on Windows, on-device storage on Android. Export a JSON backup or CSV anytime from Settings.</p>
+        </details>
+        <details>
+          <summary>Can I use it on phone, web and desktop together?<span class="faq-mark" aria-hidden="true"></span></summary>
+          <p>Yes — it's the same app on all three. A shared database layer is built and ready to connect, so trades will sync across devices.</p>
+        </details>
+        <details>
+          <summary>How do I install it on my phone?<span class="faq-mark" aria-hidden="true"></span></summary>
+          <p>Download the APK from the latest release, or open the web app and choose “Add to Home screen” — it installs as a PWA and works offline.</p>
+        </details>
       </div>
     </div>
-  </div>
-</div>
+  </section>
 
-<section id="features">
-  <div class="wrap">
-    <div class="sec-head">
-      <div class="kicker">Everything in one place</div>
-      <h2>Built for traders who review</h2>
-      <p>Not another spreadsheet. A focused workspace for planning, executing and learning from every trade.</p>
-    </div>
-    <div class="features">
-      <div class="feature"><div class="ico">▤</div><h3>Trade Journal</h3>
-        <p>Symbol, market, direction, entry/exit, SL/TP, lot, setup, timeframe — with auto PnL, planned R:R and chart screenshots. Search and filter your whole history in seconds.</p></div>
-      <div class="feature"><div class="ico">ƒx</div><h3>Position Calculator</h3>
-        <p>Lot size, P&amp;L, risk:reward and pips for XAUUSD, EURUSD, GBPUSD, XAGUSD, USOIL and DXY — plus compounding and drawdown-recovery tools. Never guess your size again.</p></div>
-      <div class="feature"><div class="ico">↗</div><h3>Analytics</h3>
-        <p>Equity curve, daily PnL, win rate, profit factor, expectancy, streaks and max drawdown — broken down by market, symbol, setup and emotion.</p></div>
-      <div class="feature"><div class="ico">◎</div><h3>Psychology Tracking</h3>
-        <p>Tag every trade with your emotion and an execution rating, then write the explanation, doubts, mistakes and lesson. See exactly what FOMO costs you.</p></div>
-      <div class="feature"><div class="ico">✎</div><h3>Daily Review</h3>
-        <p>Session stopwatch, today's PnL, reflection and tomorrow's goals — the 5-minute habit that separates consistent traders from gamblers.</p></div>
-      <div class="feature"><div class="ico">⇄</div><h3>Sync &amp; Your Data</h3>
-        <p>Works fully offline on web, Windows and Android. JSON backup, CSV export/import, and a shared database layer ready to connect all three apps.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="how" style="padding-top:0">
-  <div class="wrap">
-    <div class="sec-head">
-      <div class="kicker">How it works</div>
-      <h2>Three steps, every session</h2>
-    </div>
-    <div class="steps">
-      <div class="step"><h3>Size the position</h3><p>Enter balance, risk % and stop loss. Get the exact lot size, $/pip, R:R and margin before you click buy or sell.</p></div>
-      <div class="step"><h3>Log the trade</h3><p>One click sends the setup into your journal. Add emotion, screenshot and your reasoning while it's fresh.</p></div>
-      <div class="step"><h3>Review &amp; improve</h3><p>Close the day with analytics and a short reflection. Your patterns — good and bad — become impossible to ignore.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="faq" style="padding-top:0">
-  <div class="wrap">
-    <div class="sec-head"><div class="kicker">FAQ</div><h2>Questions, answered</h2></div>
-    <div class="faq">
-      <details><summary>Is it really free?</summary><p>Yes. The web app, Windows app and Android APK are free, with no account and no ads. Your journal data is stored on your own device.</p></details>
-      <details><summary>Which instruments does the calculator support?</summary><p>XAUUSD, EURUSD, GBPUSD, XAGUSD, USOIL and DXY with correct pip values and sizes. The journal itself accepts any symbol and market, including crypto, PSX and indices.</p></details>
-      <details><summary>Where is my data stored?</summary><p>Locally: browser storage on the web, an app-data file on Windows, on-device storage on Android. Export a JSON backup or CSV anytime from Settings.</p></details>
-      <details><summary>Can I use it on phone, web and desktop together?</summary><p>Yes — it's the same app on all three. A shared database layer is built and ready to connect, so trades will sync across devices.</p></details>
-      <details><summary>How do I install it on my phone?</summary><p>Download the APK from the latest release, or open the web app and choose "Add to Home screen" — it installs as a PWA and works offline.</p></details>
-    </div>
-  </div>
-</section>
-
-<section style="padding-top:0">
-  <div class="wrap">
-    <div class="final">
-      <h2>Start journaling <span class="outline">today.</span></h2>
-      <p>Your next 100 trades will teach you more than any course — if you write them down.</p>
-      <div class="cta-row" style="margin-top:0">
-        <a class="btn btn-grad" href="app.html">Open Web App →</a>
-        <a class="btn btn-ghost" href="https://github.com/dawood-me/trading-journal/releases/latest">Get the apps</a>
+  <!-- ================= FINAL CTA ================= -->
+  <section class="section section-tight">
+    <div class="wrap">
+      <div class="final">
+        <p class="kicker kicker-light">Free · Offline · No account</p>
+        <h2>Start journaling <span class="outline outline-light">today.</span></h2>
+        <p>Your next 100 trades will teach you more than any course — if you write them down.</p>
+        <div class="cta-row">
+          <a class="btn btn-light" href="app.html">Open Web App <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-outline-light" href="https://github.com/dawood-me/trading-journal/releases/latest">Get the apps</a>
+        </div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
+</main>
 
-<footer>
-  <div class="wrap foot">
-    <div>
-      <a class="brand" href="./" style="margin-bottom:10px"><img src="assets/icon.png" alt="TradePulse icon" />Trade<span>Pulse</span></a>
-      <p>Trading Journal by DevServices · Dawood Tariq<br/>Khanewal, Punjab, Pakistan<br/><span style="opacity:.75">TradePulse v1.0.1</span></p>
+<footer class="site-foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a class="brand" href="./" aria-label="DCT Trade Journal home">
+        <img src="assets/icon.png" alt="" width="36" height="36" />
+        <span class="brand-name"><span>DCT</span> Trade Journal</span>
+      </a>
+      <p>by DevServices · Dawood Tariq<br />Khanewal, Punjab, Pakistan</p>
+      <p class="foot-version num">DCT Trade Journal v1.1.0</p>
     </div>
-    <div class="foot-links">
+    <nav class="foot-col" aria-label="Product">
+      <p class="foot-head">Product</p>
       <a href="app.html">Web App</a>
+      <a href="https://github.com/dawood-me/trading-journal/releases/latest">Windows &amp; Android</a>
+      <a href="#features">Features</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <nav class="foot-col" aria-label="Connect">
+      <p class="foot-head">Connect</p>
       <a href="https://portfolio-web.great-site.net/">Portfolio</a>
-      <a href="mailto:reach.dawoodtariq@gmail.com">Email</a>
+      <a href="mailto:reach.dawoodtariq@gmail.com">reach.dawoodtariq@gmail.com</a>
       <a href="https://wa.me/923092927512">WhatsApp</a>
       <a href="https://linkedin.com/in/dawood-capital">LinkedIn</a>
       <a href="https://github.com/dawood-me">GitHub</a>
-    </div>
+    </nav>
+  </div>
+  <div class="wrap foot-base">
+    <p>© 2026 DevServices · Dawood Tariq</p>
+    <p>Plan the trade. Size the position. Log the result. Review the lesson.</p>
   </div>
 </footer>
 </body>

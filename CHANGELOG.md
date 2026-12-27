@@ -1,6 +1,6 @@
-# Changelog — TradePulse
+# Changelog — DCT Trade Journal
 
-All notable changes to **TradePulse (Trading Journal by DevServices)** are documented here.
+All notable changes to **DCT Trade Journal by DevServices** are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](docs/VERSIONING.md).
 
@@ -11,6 +11,93 @@ versions follow [Semantic Versioning](docs/VERSIONING.md).
   so web, Windows and Android sync trades, reviews and settings.
 - Login screen (same account on all three apps).
 - Release-signed APK with Dawood's keystore (Play Store ready).
+
+## [1.1.0] — 2026-12-28
+
+The rename + depth release: a new name and logo, a research-driven design
+overhaul, and the discipline/analytics layer on top of the journal.
+
+### Changed
+- **Renamed: TradePulse → DCT Trade Journal** (*by DevServices*) — applied
+  consistently to the landing website, web app/PWA (title, sidebar wordmark,
+  manifest `name`/`short_name` = `DCT Trade Journal` / `DCT Journal`), Windows
+  app (`productName`, window title, `DCT-Trade-Journal-<version>-<arch>`
+  installer artifacts), Android APK (Capacitor `appName`, new
+  `appId` `com.devservices.dcttradejournal`), package name
+  (`dct-trade-journal`), GitHub Actions workflows/artifacts
+  (`dct-windows` / `dct-apk`), README, docs and database headers.
+  The repository and URLs keep the name `trading-journal`
+  (github.com/dawood-me/trading-journal, dawood-me.github.io/trading-journal)
+  so existing links keep working.
+- **New DCT logo** in every size — `assets/icon.png` (1024), 512, 192, 180
+  (Apple touch), 32, 16, multi-size `assets/icon.ico` (Windows),
+  `assets/favicon.ico`, maskable PWA icon, social/repo banner and README
+  preview panels regenerated with the new identity.
+- **Design overhaul (research-driven):** app + landing rebuilt on the
+  findings in `docs/DESIGN-RESEARCH.md` — near-black navy layered surfaces,
+  hairline borders, one blue accent (green/red reserved for PnL),
+  insight-first dashboard, quiet Linear-style sidebar, restrained motion,
+  tabular numbers. Same DevServices identity, sharper execution.
+- **Apple-feel refinement** (Dawood loves the Apple feel; §14 of
+  `docs/DESIGN-RESEARCH.md`): SF-first typography with larger, tighter
+  headlines, generous whitespace, frosted-glass header/sidebar/topbar/
+  modal/toast materials, continuous corners (20/14/10px radius system),
+  soft layered shadows, calm spring motion with press-scale
+  micro-interactions, pill CTAs with 44px targets, big calm KPI numbers,
+  Apple-style product storytelling on the landing. Refinement only —
+  brand, layout and functionality unchanged.
+- **Variant screenshots archive:** `docs/variants/` now holds preview
+  screenshots for v1.0.0, v1.0.1 and v1.1.0 with an index table, and a
+  standing rule that every future variant/version saves its screenshots
+  there before release, so variants can be compared side by side.
+  v1.1.0 preview panels regenerated to match the Apple-feel pass.
+- Backup export filename is now `dct-trade-journal-backup-<date>.json`
+  (older backups still restore — the format is unchanged).
+- Service-worker cache renamed to `dct-trade-journal-v1.1.0`
+  (old caches are cleared on activate).
+- Version bumped to **1.1.0** in `package.json`, app sidebar, Settings
+  About card, landing footer and README badge.
+
+### Added
+- **Risk guardrails** (Settings, `0` = off): daily loss limit, max trades
+  per day, max risk % per trade warning and a **monthly goal** with a
+  dashboard progress bar. Approaching a limit warns amber; hitting it
+  shows a red "stop trading" banner on the dashboard.
+- **Pre-trade checklist + discipline score:** five honest ticks per trade
+  (playbook setup, stop loss defined, sized by risk, calm mind, trigger
+  confirmed); the discipline score counts full-checklist, violation-free
+  trades and shows on the dashboard and in Analytics.
+- **Calendar heatmap** of daily PnL (dashboard + Analytics).
+- **R-multiple distribution** (PnL ÷ planned risk, with average R and
+  skipped-trade count), **PnL by day of week** and **PnL by hour**.
+- **Playbook analytics** (per setup: trades, win %, net PnL, profit factor,
+  expectancy, avg R; small samples flagged) and **tag analytics**
+  (worst first — what each habit costs).
+- **Period reports:** this week / this month — PnL, trades, win rate,
+  best day.
+- **MT4/MT5 import:** CSV import now also accepts MT4/MT5 statement CSVs
+  (balance/credit rows skipped, times normalised); imported trades stay
+  out of the discipline score. DCT Trade Journal's own CSV export still
+  imports as before.
+- **Screenshot gallery:** every chart screenshot in Analytics, click to
+  open the trade.
+
+### Fixed
+- **Windows CI `GH_TOKEN` failure:** the build step now runs
+  `electron-builder --win --x64 --publish never` (with `GH_TOKEN` provided),
+  so electron-builder no longer tries to publish to GitHub itself and fail;
+  the release step attaches the `.exe` files explicitly.
+
+### Notes — your data carries over
+- The local-storage key intentionally stays `devservices-trading-journal-v1`,
+  so existing web/PWA journal data carries over untouched — no migration,
+  no data loss.
+- On Windows, Electron derives the app-data (`userData`) folder from the
+  product name, so `electron/main.cjs` pins `userData` to the previous
+  `TradePulse` folder — `journal-data.json` from v1.0.x is read as-is.
+- Android: the new Capacitor `appId` installs as a new app alongside the
+  old one — export a JSON backup from the old app and restore it in the
+  new one, then uninstall the old.
 
 ## [1.0.1] — 2026-12-28
 

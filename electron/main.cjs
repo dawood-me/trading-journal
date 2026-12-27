@@ -2,6 +2,15 @@ const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
+// Data continuity across the v1.1.0 rename: Electron derives the userData
+// folder from the app/product name, so renaming to "DCT Trade Journal"
+// would silently move journal-data.json to a fresh, empty folder. Pin
+// userData to the previous TradePulse folder (the name v1.0.x shipped
+// under) so existing desktop data carries over untouched. Do not remove
+// without shipping a migration from that folder.
+app.setName('DCT Trade Journal');
+app.setPath('userData', path.join(app.getPath('appData'), 'TradePulse'));
+
 const DATA_FILE = () => path.join(app.getPath('userData'), 'journal-data.json');
 
 function createWindow() {
@@ -11,7 +20,7 @@ function createWindow() {
     minWidth: 980,
     minHeight: 640,
     backgroundColor: '#0b1220',
-    title: 'TradePulse — Trading Journal by DevServices',
+    title: 'DCT Trade Journal by DevServices',
     icon: path.join(__dirname, '..', 'assets', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
@@ -42,6 +51,7 @@ ipcMain.handle('journal:load', () => {
 
 ipcMain.handle('journal:save', (_event, data) => {
   try {
+    fs.mkdirSync(path.dirname(DATA_FILE()), { recursive: true }); // pinned userData may not exist on a fresh install
     const tmp = DATA_FILE() + '.tmp';
     fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
     fs.renameSync(tmp, DATA_FILE()); // atomic-ish: never leave a half-written file
