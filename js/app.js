@@ -4,6 +4,7 @@ import {
   tradeAutoPnl, tradeRR, computeStats, fmtMoney, fmtSigned, fmtLot,
   CHECKLIST_ITEMS, plannedRisk, rMultiple, rDistribution, pnlByWeekday, pnlByHour,
   playbookStats, tagStats, periodSummary, disciplineScore, guardrailStatus, parseTradesCsv,
+  tradeInsights, tiltStatus, backupHealth, stateSizeKb,
 } from './calc.js';
 import { loadState, getState, saveState, replaceState, uid, todayKey } from './store.js';
 import { lineChart, barChart, donut } from './charts.js';
@@ -300,6 +301,45 @@ function renderSideStats() {
     <div class="row"><span class="muted">Trades</span><b>${s.count}${s.openCount ? ` <span class="amber">(${s.openCount} open)</span>` : ''}</b></div>`;
 }
 
+
+/* v1.2.0: tilt meter, deterministic insights, first-run checklist */
+function tiltCard(trades) {
+  const t = tiltStatus(trades, S().settings);
+  return `<div class="card tilt tilt-${t.level}" role="status" aria-label="Tilt meter ${t.score} of 100, ${esc(t.label)}">
+    <div class="tilt-head"><h3>Tilt meter</h3><span class="tilt-score num">${t.score}<small>/100</small></span></div>
+    <div class="tilt-track"><div class="tilt-fill" style="width:${t.score}%"></div></div>
+    <p class="tilt-label">${esc(t.label)}</p>
+    <p class="muted tilt-reasons">${t.reasons.length ? esc(t.reasons.join(' · ')) : 'No warning signs today. Follow the checklist on every entry.'}</p>
+  </div>`;
+}
+function insightsGrid(trades) {
+  const items = tradeInsights(trades, 4);
+  if (!items.length) return '';
+  return `<div class="section-head"><h2>What your data says</h2><span class="muted">deterministic insights · minimum samples only</span></div>
+  <div class="grid insights-grid">${items.map(i=>`<article class="card insight-card ${i.kind}">
+    <div class="insight-kind">${i.kind}</div><h3>${esc(i.title)}</h3><p>${esc(i.detail)}</p>
+    <div class="insight-value num ${i.value>=0?'pos':'neg'}">${signed(i.value)}</div></article>`).join('')}</div>`;
+}
+function onboardingCard(trades) {
+  if (trades.length || S().meta?.onboardingDismissed) return '';
+  const steps = [
+    ['Set balance & risk','Settings → starting balance, default risk %, daily loss limit.','settings'],
+    ['Size before you enter','Calculator → lot size from risk %, not gut feel.','calculator'],
+    ['Log or import trades','Journal → new trade with checklist, or import MT4/MT5 CSV in Settings.','journal'],
+    ['Review every day','Daily Review → reflection + tomorrow\'s goals.','review'],
+  ];
+  return `<div class="card onboarding"><div class="onboarding-head"><div>
+    <div class="insight-eyebrow">Start here</div><h3>Your first session in four steps</h3></div>
+    <button class="btn btn-small" id="dismiss-onboarding" aria-label="Dismiss getting started">Dismiss</button></div>
+    <ol class="onboarding-steps">${steps.map(([t,d,v],i)=>`<li><span class="step-num">${i+1}</span>
+      <div><b>${t}</b><p>${d}</p></div><button class="btn btn-small" data-go="${v}">Open</button></li>`).join('')}</ol></div>`;
+}
+function dataHealthCard() {
+  const h = backupHealth(S().meta?.lastBackupAt, S().trades.length);
+  return `<div class="data-health ${h.status}"><div><b>Data safety</b><p>${esc(h.label)} · journal size ≈ ${stateSizeKb(S())} KB</p></div>
+    <span class="health-dot" aria-hidden="true"></span></div>`;
+}
+
 /* ---------------- Dashboard ---------------- */
 function viewDashboard() {
   const trades = S().trades;
@@ -318,8 +358,10 @@ function viewDashboard() {
       <button class="btn" data-go="review">Daily review</button>
     </div>
   </div>
+  ${onboardingCard(trades)}
   ${guardrailBanner(trades)}
   ${insightBanner(trades, s)}
+  ${tiltCard(trades)}
   <div class="grid kpis">
     ${kpi('Account balance', money(balance), `started ${money(S().settings.startingBalance)}`)}
     ${monthlyGoalCard(trades)}
@@ -335,6 +377,7 @@ function viewDashboard() {
     <div class="card"><h3>Win / loss</h3><canvas class="donut" id="dash-donut"></canvas>
       <p class="muted" style="text-align:center;font-size:13px">Avg win <b class="pos">${signed(s.avgWin)}</b> · Avg loss <b class="neg">${signed(s.avgLoss)}</b></p></div>
   </div>
+  ${insightsGrid(trades)}
   <div style="margin-top:16px">${calendarHeatmap(trades)}</div>
   <div class="section-head"><h2>Recent trades</h2><div class="spacer"></div>
     <button class="btn btn-small" data-go="journal">View journal</button></div>
@@ -352,7 +395,7 @@ function tradesTable(trades) {
       const rr = tradeRR(t);
       const pnl = num(t.pnl);
       const initials = String(t.symbol || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
-      return `<tr class="clickable" data-trade="${t.id}">
+      return `<tr class="clickable" data-trade="${t.id}" tabindex="0" aria-label="Open ${esc(t.symbol)} trade detail">
       <td class="muted">${esc((t.openTime || t.createdAt || '').slice(0, 10))}</td>
       <td><div class="sym-cell"><span class="sym-avatar">${esc(initials)}</span>
         <span><span class="sym-name">${esc(t.symbol)}</span><br/><span class="sym-sub">${esc(t.market)}</span></span></div></td>
@@ -921,6 +964,7 @@ function viewAnalytics() {
     ${disciplineKpi(trades)}
   </div>
   ${periodCards(trades)}
+  ${insightsGrid(trades)}
   <div class="card" style="margin-top:16px"><h3>Equity curve</h3><canvas class="chart" id="an-curve"></canvas></div>
   <div style="margin-top:16px">${calendarHeatmap(trades)}</div>
   <div class="two-col" style="margin-top:18px">
@@ -998,6 +1042,7 @@ function viewSettings() {
       <button class="btn btn-gradient" type="submit" style="margin-top:18px">Save settings</button>
     </form>
     <div class="card"><h3>Your data</h3>
+      ${dataHealthCard()}
       <p class="muted" style="font-size:14px;margin-bottom:16px">Everything is stored locally${window.journalBridge ? ' in your app data folder' : ' in this browser'} — no account, no cloud. Back up regularly.</p>
       <div style="display:flex;flex-direction:column;gap:10px">
         <button class="btn" id="export-json">Export backup (JSON)</button>
@@ -1013,7 +1058,7 @@ function viewSettings() {
     <div class="card"><h3>About DCT Trade Journal</h3>
       <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">
         <img src="assets/icon.png" alt="DCT Trade Journal icon" style="width:56px;height:56px;border-radius:14px" />
-        <div><div style="font-weight:800;font-size:18px">DCT Trade Journal <span class="muted" style="font-weight:600;font-size:14px">v1.1.0</span></div>
+        <div><div style="font-weight:800;font-size:18px">DCT Trade Journal <span class="muted" style="font-weight:600;font-size:14px">v1.2.0</span></div>
         <div class="muted" style="font-size:13px">by DevServices · Dawood Tariq</div></div>
       </div>
       <p class="muted" style="font-size:13px">Plan the trade. Size the position. Log the result. Review the lesson.</p>
@@ -1101,7 +1146,7 @@ const VIEWS = { dashboard: viewDashboard, journal: viewJournal, calculator: view
 function render() {
   $('#view-title').textContent = TITLES[view];
   const subEl = $('#view-subtitle'); if (subEl) subEl.textContent = SUBTITLES[view] || '';
-  $$('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  $$('#nav button').forEach((b) => { const on=b.dataset.view===view; b.classList.toggle('active', on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   $('#view').innerHTML = VIEWS[view]();
   renderSideStats();
   wireView();
@@ -1121,14 +1166,16 @@ function render() {
 }
 
 function wireView() {
+  const dis = $('#dismiss-onboarding');
+  if (dis) dis.onclick = () => { S().meta = { ...(S().meta||{}), onboardingDismissed: true }; saveState(); render(); };
   $$('[data-go]').forEach((b) => b.onclick = () => {
     view = b.dataset.go; render();
     if (b.dataset.new) openTradeForm(null);
   });
-  $$('[data-trade]').forEach((r) => r.onclick = () => {
-    selectedId = r.dataset.trade;
-    if (view !== 'journal') { view = 'journal'; }
-    render();
+  $$('[data-trade]').forEach((r) => {
+    const open = () => { selectedId = r.dataset.trade; if (view !== 'journal') view = 'journal'; render(); };
+    r.onclick = open;
+    r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
   });
   const sample = $('#load-sample');
   if (sample) sample.onclick = () => {
@@ -1184,7 +1231,7 @@ function wireView() {
       });
       saveState(); render(); toast('Settings saved', 'ok');
     };
-    $('#export-json').onclick = () => { download(`dct-trade-journal-backup-${todayKey()}.json`, JSON.stringify(S(), null, 2)); toast('Backup exported', 'ok'); };
+    $('#export-json').onclick = () => { S().meta = { ...(S().meta||{}), lastBackupAt: new Date().toISOString() }; saveState(); download(`dct-trade-journal-backup-${todayKey()}.json`, JSON.stringify(S(), null, 2)); render(); toast('Backup exported', 'ok'); };
     $('#export-csv').onclick = () => { download(`trades-${todayKey()}.csv`, toCsv(S().trades), 'text/csv'); toast('Trades exported as CSV', 'ok'); };
     $('#import-json').onclick = () => pickFile('.json,application/json', async (text) => {
       try {

@@ -12,6 +12,34 @@ versions follow [Semantic Versioning](docs/VERSIONING.md).
 - Login screen (same account on all three apps).
 - Release-signed APK with Dawood's keystore (Play Store ready).
 
+## [1.2.0] — 2026-12-28
+
+Perfection pass (research round 2 + comparison + testing loop).
+
+### Added
+- **Tilt meter** on the dashboard: 0–100 risk state (calm / caution / stop)
+  from guardrail usage, today's loss streak and rule violations.
+- **Deterministic insights** ("What your data says") on Dashboard + Analytics:
+  strongest setup/day, leaking emotion/hour, rule-break cost, recent-form
+  trend — minimum samples only, no cloud AI, works offline.
+- **First-run checklist**: four-step onboarding card, dismissible, persisted.
+- **Data-safety card** in Settings: backup health (never/due/stale/fresh),
+  journal size; exporting a backup records the timestamp.
+- Variant screenshots for v1.2.0 in `docs/variants/v1.2.0/`.
+
+### Changed / fixed (blunders + AI slop removed)
+- Professional grid: 8pt spacing tokens, one 1280px content measure,
+  tabular numerals everywhere, sticky table headers, keyboard-focusable
+  trade rows (Enter/Space), `aria-current` nav, skip link, live-region toasts.
+- Contrast: faint text raised for AA on navy; Apple HIG 44pt touch targets
+  on coarse pointers; 16px inputs on touch (no iOS focus zoom);
+  safe-area insets (notch/home indicator); reduced-transparency support;
+  `viewport-fit=cover` on app + landing.
+- Data compatibility preserved: same localStorage key, new `meta` field
+  merges safely into old saves; database layer unchanged for the sync connect.
+- Version 1.2.0 in package.json, sidebar, Settings About, landing footer,
+  README badge/history and service-worker cache. Tests 22 → 25.
+
 ## [1.1.0] — 2026-12-28
 
 The rename + depth release: a new name and logo, a research-driven design

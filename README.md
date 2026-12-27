@@ -12,7 +12,7 @@ One codebase, four surfaces: a landing **website**, an installable **web app / P
 a **Windows desktop app** (Electron) and an **Android APK** (Capacitor) —
 same name, same icon, same UI, same calculation engine everywhere.
 
-![Version](https://img.shields.io/badge/version-1.1.0-2563eb?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.2.0-2563eb?style=for-the-badge)
 ![Web](https://img.shields.io/badge/Web-PWA-1d4ed8?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-Desktop-0ea5e9?style=for-the-badge)
 ![Android](https://img.shields.io/badge/Android-APK-22c55e?style=for-the-badge)
@@ -39,7 +39,7 @@ same name, same icon, same UI, same calculation engine everywhere.
 >
 > 🖼️ **Design variants archive:** every version's screenshots are saved in
 > [docs/variants/](docs/variants/README.md) so variants can be compared
-> side by side (v1.0.0 → v1.0.1 → v1.1.0 Apple-feel refinement).
+> side by side (v1.0.0 → v1.0.1 → v1.2.0 perfection pass).
 
 ## ✨ Features at a glance
 
@@ -239,6 +239,7 @@ Full details in [CHANGELOG.md](CHANGELOG.md) · rules in [docs/VERSIONING.md](do
 
 | Version | What changed |
 |---|---|
+| **v1.2.0** | Perfection pass: tilt meter, deterministic insights, first-run checklist, data-safety/backup health, professional grid + AA contrast + 44pt targets + safe-area, research round 2 in `docs/DESIGN-RESEARCH.md`, v1.2.0 variant screenshots, tests 25/25 |
 | **v1.1.0** | Renamed to **DCT Trade Journal** by DevServices + new logo everywhere; research-driven design overhaul (app + landing); risk guardrails, pre-trade checklist + discipline score, monthly goal, calendar heatmap, R distribution, weekday/hour PnL, playbook + tag analytics, period reports, MT4/MT5 import, screenshot gallery; Apple-feel refinement (SF type, frosted glass, spring motion, pill CTAs) + variant screenshots archive in `docs/variants/`; Windows CI `GH_TOKEN` fix |
 | **v1.0.1** | One name + one icon in every size + favicon + social banner, applied consistently (web, Windows, APK, website); beautiful README with full usage guide; CHANGELOG + versioning docs; About card in Settings |
 | **v1.0.0** | First polished release: merged Bloomberg-style journal prototype + Python calculator v5.0 into one app; DevServices CTA theme; analytics, daily review, growth tools, CSV/JSON data tools; secure Electron shell; GitHub Actions Windows + APK builds; database layer ready |
@@ -265,6 +266,6 @@ Built by **Dawood Tariq** · [DevServices](https://portfolio-web.great-site.net/
 [LinkedIn](https://linkedin.com/in/dawood-capital) ·
 [GitHub](https://github.com/dawood-me)
 
-*DCT Trade Journal v1.1.0 — Plan the trade. Size the position. Log the result. Review the lesson.*
+*DCT Trade Journal v1.2.0 — Plan the trade. Size the position. Log the result. Review the lesson.*
 
 </div>

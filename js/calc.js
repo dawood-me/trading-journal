@@ -431,6 +431,98 @@ export function guardrailStatus(trades, settings = {}, now = new Date()) {
   };
 }
 
+
+/* ---------------- insights, tilt meter, data safety (v1.2.0) ---------------- */
+
+/**
+ * Deterministic plain-language insights (offline "edge finder").
+ * Returns up to `limit` items: { kind: 'strength'|'leak'|'trend'|'risk', title, detail, value }
+ * Only claims backed by a minimum sample are surfaced.
+ */
+export function tradeInsights(trades, limit = 4) {
+  const closed = closedWithPnl(trades)
+    .sort((a,b)=>String(a.closeTime||a.openTime||a.createdAt).localeCompare(String(b.closeTime||b.openTime||b.createdAt)));
+  const out = [];
+  if (closed.length < 5) return out;
+  const group = (keyFn) => {
+    const m = new Map();
+    for (const t of closed) {
+      const k = keyFn(t); if (!k || k === '—') continue;
+      if (!m.has(k)) m.set(k, { key:k, ...blankAgg() });
+      addAgg(m.get(k), num(t.pnl));
+    }
+    return [...m.values()].map(finishAgg);
+  };
+  const best = (arr,min=3)=>arr.filter(a=>a.trades>=min).sort((a,b)=>b.pnl-a.pnl)[0];
+  const worst = (arr,min=3)=>arr.filter(a=>a.trades>=min).sort((a,b)=>a.pnl-b.pnl)[0];
+  const setupBest = best(group(t=>String(t.setup||'').trim()));
+  if (setupBest && setupBest.pnl>0) out.push({kind:'strength',title:`${setupBest.key} is paying`,detail:`${setupBest.trades} trades · ${setupBest.winRate.toFixed(0)}% win rate. Keep taking it at planned size.`,value:setupBest.pnl});
+  const emotionWorst = worst(group(t=>t.emotion));
+  if (emotionWorst && emotionWorst.pnl<0) out.push({kind:'leak',title:`${emotionWorst.key} trades are leaking`,detail:`${emotionWorst.trades} trades · ${emotionWorst.winRate.toFixed(0)}% win rate. Pause or halve size in this state.`,value:emotionWorst.pnl});
+  const weekday = pnlByWeekday(closed).filter(d=>d.trades>=2);
+  const wdBest = best(weekday,2), wdWorst = worst(weekday,2);
+  if (wdBest && wdBest.pnl>0) out.push({kind:'strength',title:`${wdBest.label} is your best day`,detail:`${wdBest.trades} trades · ${wdBest.winRate.toFixed(0)}% win rate. Protect this routine.`,value:wdBest.pnl});
+  if (wdWorst && wdWorst.pnl<0 && wdWorst.label!==wdBest?.label) out.push({kind:'leak',title:`${wdWorst.label} needs caution`,detail:`${wdWorst.trades} trades · ${wdWorst.winRate.toFixed(0)}% win rate. Consider A+ setups only.`,value:wdWorst.pnl});
+  const violations = closed.filter(t=>t.ruleViolation);
+  if (violations.length>=2) {
+    const pnl = violations.reduce((a,t)=>a+num(t.pnl),0);
+    out.push({kind:'risk',title:'Rule breaks have a price',detail:`${violations.length} violation trade(s) in your history. The checklist exists for these moments.`,value:pnl});
+  }
+  if (closed.length>=10) {
+    const recent = closed.slice(-10), prev = closed.slice(-20,-10);
+    if (prev.length>=5) {
+      const avg = a=>a.reduce((x,t)=>x+num(t.pnl),0)/a.length;
+      const r=avg(recent), pv=avg(prev);
+      out.push({kind:'trend',title:r>=pv?'Recent form is improving':'Recent form has cooled',detail:`Last 10 expectancy vs previous ${prev.length}. ${r>=pv?'Keep the process, do not size up in excitement.':'Review the last 10 before the next session.'}`,value:r-pv});
+    }
+  }
+  const hourWorst = worst(pnlByHour(closed),3);
+  if (hourWorst && hourWorst.pnl<0) out.push({kind:'leak',title:`${hourWorst.label} is a weak hour`,detail:`${hourWorst.trades} trades opened then · ${hourWorst.winRate.toFixed(0)}% win rate.`,value:hourWorst.pnl});
+  return out.slice(0, limit);
+}
+
+/**
+ * Tilt / risk meter for today. Score 0 (calm) .. 100 (stop).
+ * Inputs: guardrail usage, today's loss streak, violations today, discipline.
+ */
+export function tiltStatus(trades, settings = {}, now = new Date()) {
+  const g = guardrailStatus(trades, settings, now);
+  const today = dateKeyOf(now);
+  const todays = closedWithPnl(trades)
+    .filter(t=>tradeDayKey(t)===today)
+    .sort((a,b)=>String(a.closeTime||a.openTime).localeCompare(String(b.closeTime||b.openTime)));
+  let lossStreak=0;
+  for (let i=todays.length-1;i>=0;i--) { if (num(todays[i].pnl)<0) lossStreak++; else break; }
+  const violationsToday = (trades||[]).filter(t=>t.ruleViolation && tradeDayKey(t)===today).length;
+  let score=0; const reasons=[];
+  if (g.lossLimitHit) { score+=55; reasons.push('daily loss limit hit'); }
+  else if (g.dailyLossLimit>0 && g.todayPnl<0) { const u=Math.min(1,-g.todayPnl/g.dailyLossLimit); score+=u*40; if(u>=0.5) reasons.push('over half the daily loss limit used'); }
+  if (g.tradesLimitHit) { score+=35; reasons.push('max trades reached'); }
+  else if (g.maxTradesPerDay>0) score += (g.tradesToday/g.maxTradesPerDay)*18;
+  if (lossStreak>=2) { score+=Math.min(30,(lossStreak-1)*12); reasons.push(`${lossStreak} losses in a row today`); }
+  if (violationsToday) { score+=Math.min(24,violationsToday*12); reasons.push(`${violationsToday} rule violation(s) today`); }
+  score=Math.max(0,Math.min(100,Math.round(score)));
+  const level = score>=70?'stop':score>=40?'caution':'calm';
+  const label = level==='stop'?'Stop — protect capital':level==='caution'?'Caution — A+ setups only':'Calm — trade your plan';
+  return { score, level, label, reasons, lossStreak, violationsToday, todayPnl:g.todayPnl, tradesToday:g.tradesToday };
+}
+
+/** Backup health: age in days + status. lastBackupAt ISO string or null. */
+export function backupHealth(lastBackupAt, tradeCount = 0, now = new Date()) {
+  if (!tradeCount) return { status:'empty', ageDays:null, label:'No trades yet — nothing to back up' };
+  const t = lastBackupAt ? Date.parse(lastBackupAt) : NaN;
+  if (!Number.isFinite(t)) return { status:'never', ageDays:null, label:'No backup exported yet' };
+  const ageDays = Math.max(0, Math.floor((now.getTime()-t)/86400000));
+  if (ageDays>=14) return { status:'stale', ageDays, label:`Last backup ${ageDays} days ago — export a fresh one` };
+  if (ageDays>=7) return { status:'due', ageDays, label:`Last backup ${ageDays} days ago — due soon` };
+  return { status:'fresh', ageDays, label: ageDays===0?'Backed up today':`Last backup ${ageDays} day(s) ago` };
+}
+
+/** Rough local storage size of the journal state, in KB (for data-safety card). */
+export function stateSizeKb(state) {
+  try { return Math.round((JSON.stringify(state||{}).length/1024)*10)/10; } catch { return 0; }
+}
+
 /* ---------------- CSV import: own export + MT4/MT5 statements ---------------- */
 
 const CSV_FIELDS = ['id', 'symbol', 'market', 'direction', 'status', 'openTime', 'closeTime',

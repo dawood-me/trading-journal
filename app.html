@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>DCT Trade Journal by DevServices</title>
 <meta name="description" content="DCT Trade Journal by DevServices. Complete trading journal and position-size calculator by Dawood Tariq." />
 <meta property="og:title" content="DCT Trade Journal by DevServices" />
@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
+<a class="skip-link" href="#view">Skip to content</a>
 <div id="app">
   <aside id="sidebar">
     <div class="brand">
@@ -51,7 +52,7 @@
         Settings</button>
     </nav>
     <div class="side-stats" id="side-stats"></div>
-    <div class="side-foot">DCT Trade Journal v1.1.0 · by Dawood Tariq<br/><span class="muted">Data stays on your device</span></div>
+    <div class="side-foot">DCT Trade Journal v1.2.0 · by Dawood Tariq<br/><span class="muted">Data stays on your device</span></div>
   </aside>
 
   <main id="main">
@@ -74,12 +75,12 @@
         <div class="clock-box"><span id="live-clock">--:--:--</span><span id="live-date" class="muted"></span></div>
       </div>
     </header>
-    <section id="view"></section>
+    <section id="view" tabindex="-1" aria-label="Main content"></section>
   </main>
 </div>
 
 <div id="modal-root"></div>
-<div id="toast-root"></div>
+<div id="toast-root" aria-live="polite" aria-atomic="true"></div>
 <input type="file" id="file-picker" hidden />
 <script type="module" src="js/app.js"></script>
 <script>

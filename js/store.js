@@ -7,6 +7,7 @@ export const defaultState = () => ({
   trades: [],
   reviews: {}, // 'YYYY-MM-DD' -> { reflection, goals }
   sessions: {}, // 'YYYY-MM-DD' -> seconds
+  meta: { lastBackupAt: null, onboardingDismissed: false },
   settings: {
     startingBalance: 5000,
     currency: '$',
@@ -45,6 +46,7 @@ function merge(data) {
     trades: Array.isArray(data.trades) ? data.trades : [],
     reviews: data.reviews && typeof data.reviews === 'object' ? data.reviews : {},
     sessions: data.sessions && typeof data.sessions === 'object' ? data.sessions : {},
+    meta: { ...d.meta, ...(data.meta && typeof data.meta === 'object' ? data.meta : {}) },
     settings: { ...d.settings, ...(data.settings || {}) },
   };
 }
