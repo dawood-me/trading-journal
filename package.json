@@ -18,16 +18,17 @@
       "createDesktopShortcut": true,
       "oneClick": false
     },
-    "productName": "Trading Journal",
+    "productName": "TradePulse",
     "win": {
       "icon": "assets/icon.ico",
       "target": [
         "nsis",
         "portable"
       ]
-    }
+    },
+    "artifactName": "TradePulse-${version}-${arch}.${ext}"
   },
-  "description": "Complete trading journal and position-size calculator by Dawood Tariq (DevServices). Web app + Windows desktop app from one codebase.",
+  "description": "TradePulse \u2014 Trading Journal by DevServices. Complete trading journal + position-size calculator by Dawood Tariq: web/PWA, Windows desktop and Android APK from one codebase.",
   "devDependencies": {
     "electron": "^31.0.0",
     "electron-builder": "^24.13.0",
@@ -35,7 +36,7 @@
   },
   "license": "MIT",
   "main": "electron/main.cjs",
-  "name": "devservices-trading-journal",
+  "name": "tradepulse",
   "scripts": {
     "build": "electron-builder --win --x64",
     "build:portable": "electron-builder --win portable --x64",
@@ -47,9 +48,11 @@
     "build:apk": "npm run cap:sync && cd android && ./gradlew assembleDebug"
   },
   "type": "module",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "dependencies": {
     "@capacitor/core": "^6.0.0",
     "@capacitor/android": "^6.0.0"
-  }
+  },
+  "productName": "TradePulse",
+  "homepage": "https://dawood-me.github.io/trading-journal/"
 }

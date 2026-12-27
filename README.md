@@ -1,55 +1,142 @@
 <div align="center">
 
-<img src="assets/icon.png" width="96" alt="Trading Journal icon" />
+<img src="assets/banner.png" width="100%" alt="TradePulse — Trading Journal by DevServices" />
 
-# Trading Journal — DevServices
+# TradePulse
 
-### Complete trading journal + position-size calculator by Dawood Tariq
+### Trading Journal by DevServices · by Dawood Tariq
 
-**One codebase, three apps + website:** landing site, web app/PWA (GitHub Pages), Windows desktop app (Electron) and Android APK (Capacitor) — sharing the exact same UI and calculation engine.
+**Plan the trade. Size the position. Log the result. Review the lesson.**
 
-![Version](https://img.shields.io/badge/version-1.0.0-2563eb?style=for-the-badge)
-![Platform](https://img.shields.io/badge/platform-Web%20%2B%20Windows-1d4ed8?style=for-the-badge)
-![Data](https://img.shields.io/badge/data-100%25%20local-22c55e?style=for-the-badge)
+One codebase, four surfaces: a landing **website**, an installable **web app / PWA**,
+a **Windows desktop app** (Electron) and an **Android APK** (Capacitor) —
+same name, same icon, same UI, same calculation engine everywhere.
+
+![Version](https://img.shields.io/badge/version-1.0.1-2563eb?style=for-the-badge)
+![Web](https://img.shields.io/badge/Web-PWA-1d4ed8?style=for-the-badge)
+![Windows](https://img.shields.io/badge/Windows-Desktop-0ea5e9?style=for-the-badge)
+![Android](https://img.shields.io/badge/Android-APK-22c55e?style=for-the-badge)
+![Data](https://img.shields.io/badge/data-100%25%20local-16a34a?style=for-the-badge)
+![License](https://img.shields.io/badge/license-MIT-334155?style=for-the-badge)
+
+[**🌐 Website**](https://dawood-me.github.io/trading-journal/) ·
+[**▶ Open Web App**](https://dawood-me.github.io/trading-journal/app.html) ·
+[**⬇ Windows + APK downloads**](https://github.com/dawood-me/trading-journal/releases/latest) ·
+[**📜 Changelog**](CHANGELOG.md)
 
 </div>
 
 ---
 
-## ✨ Features
+## 📸 Preview
 
-### 📓 Journal
-- Full trade logging: symbol, market (Forex / Crypto / Commodities / PSX / Indices / Stocks), LONG/SHORT, open/close time, entry/exit, SL/TP, lot size
-- **Auto PnL** for known instruments (or manual override), planned R:R + breakeven win rate shown live while typing
-- Setup/strategy + timeframe tagging, psychology (emotion + 1–5 execution rating)
-- Explanation, doubts, mistakes, lessons, tags, chart screenshot attachment
-- Search + filter by market, result and month; detail panel per trade; delete with confirmation
+<div align="center">
+<img src="assets/preview-dashboard.png" width="49%" alt="TradePulse dashboard preview" />
+<img src="assets/preview-calculator.png" width="49%" alt="TradePulse calculator preview" />
+</div>
 
-### 🧮 Calculator (formulas from Dawood's calculator v5.0)
-Instruments: **XAUUSD · EURUSD · GBPUSD · XAGUSD · USOIL · DXY** (correct pip values/sizes)
+> Preview panels — open the [web app](https://dawood-me.github.io/trading-journal/app.html) for the real thing. No account, works offline after first load.
 
-| Tab | What it does |
+## ✨ Features at a glance
+
+| Area | What you get |
 |---|---|
-| **Lot Size** | Balance + risk % + SL (price or pips) → lot, $/pip, TP profit, max loss, R:R, margin estimate, risk presets, one-click "log this setup" |
-| **P&L** | Entry/exit or signed pips → profit/loss |
-| **Risk : Reward** | R:R, breakeven win rate, max loss/profit |
-| **Pips** | Price move → pips, points, $ value |
-| **Growth Tools** | Compounding projector + drawdown-recovery calculator |
+| 📓 **Journal** | Full trade logging, auto PnL, planned R:R + breakeven win rate live while typing, psychology tags, chart screenshots, search & filters |
+| 🧮 **Calculator** | Lot Size · P&L · Risk:Reward · Pips · Growth Tools for XAUUSD, EURUSD, GBPUSD, XAGUSD, USOIL, DXY |
+| 📊 **Analytics** | Equity curve, daily PnL, win rate, profit factor, expectancy, streaks, max drawdown, breakdowns by market/symbol/setup/emotion |
+| ✎ **Daily Review** | Session stopwatch, today's PnL, reflection + tomorrow's goals, past reviews |
+| 💾 **Your data** | 100% local storage, JSON backup/restore, CSV export/import, sample data, keyboard shortcuts |
+| ☁️ **Sync-ready** | PostgreSQL/Supabase schema + queries + offline sync layer built in — one database will connect web, Windows and Android |
 
-### 📊 Analytics & Review
-- Equity curve, daily PnL bars, win/loss donut
-- Win rate, profit factor, expectancy, avg win/loss, best/worst, streaks, max drawdown
-- PnL breakdowns by market, symbol, emotion and setup
-- Daily review: today's PnL, session stopwatch time, reflection + tomorrow's goals, past reviews
-- Session stopwatch with daily total, live clock
+---
 
-### 💾 Data
-- 100% local: browser storage on web, `journal-data.json` in the app-data folder on desktop
-- JSON backup/restore, CSV export/import, sample data loader, keyboard shortcuts (`N` new trade, `C` calculator, `D` dashboard, `Ctrl+S` save)
+## 📖 How to use every feature
 
-## 🚀 Run it
+### 1. Dashboard
+Your home screen: account balance (starting balance + total PnL), total PnL, win rate,
+profit factor, equity curve and recent trades. Quick buttons jump to **New trade** or the
+**Position calculator**. Set your name and starting balance once in **Settings** so the
+numbers mean something.
 
-**Web (no install):** open the GitHub Pages link for this repo, or serve the folder:
+### 2. Journal — log a trade
+1. Press **New trade** (or the `N` key anywhere).
+2. Fill **symbol, market** (Forex / Crypto / Commodities / PSX / Indices / Stocks),
+   **direction** (LONG/SHORT), **open/close time**, **entry, exit, SL, TP, lot size**.
+3. **PnL calculates itself** for known instruments — or type a manual PnL to override.
+   Planned **R:R** and the **breakeven win rate** update live while you type, so you see
+   if the trade is worth taking before you save it.
+4. Tag the **setup/strategy** and **timeframe**, then the psychology: **emotion**
+   (calm, FOMO, revenge, …) and a **1–5 execution rating**.
+5. Write the **explanation, doubts, mistakes and lessons**, add **tags**, and attach a
+   **chart screenshot**.
+6. Save. Later, **search** by symbol/text and **filter** by market, result (win/loss)
+   and month. Click any trade for its full detail panel; delete asks for confirmation.
+
+### 3. Calculator — five tabs, exact formulas
+Instruments with correct pip values/sizes: **XAUUSD · EURUSD · GBPUSD · XAGUSD · USOIL · DXY**
+(from Dawood's original calculator v5.0, unit-tested).
+
+| Tab | How to use it | Example |
+|---|---|---|
+| **Lot Size** | Balance + risk % + stop loss (price **or** pips) + optional TP → exact lot, $/pip, TP profit, max loss, R:R, margin estimate. Risk preset chips (0.5% / 1% / 2%) for speed. | $5,000 balance, 1% risk, 50-pip SL on XAUUSD → **0.10 lot**, $50 max loss; 100-pip TP → **+$100, R:R 1:2** |
+| **P&L** | Instrument + direction + lot + entry/exit (or signed pips) → profit/loss in $. | 0.10 lot gold, +100 pips → **+$100** |
+| **Risk : Reward** | Entry, SL, TP → R:R ratio, breakeven win rate, max loss/profit at your lot. | R:R 1:2 → you only need to win **33.3%** to break even |
+| **Pips** | Two prices → distance in pips, points and $ value at your lot. | 2650.00 → 2655.00 on XAUUSD = **50 pips** |
+| **Growth Tools** | Compounding projector (balance, % per period, periods), drawdown-recovery calculator, breakeven win rate + expectancy in R. | −20% drawdown needs **+25%** just to get back to even |
+
+💡 In **Lot Size**, hit **“Log this setup → Journal”** and the instrument, direction,
+entry, SL, TP and lot are pre-filled in a new journal entry — size it, take it, log it.
+
+### 4. Analytics
+Everything is computed from your journal automatically: **equity curve**, **daily PnL bars**,
+**win/loss donut**, win rate, **profit factor**, **expectancy**, average win/loss,
+best/worst trade, **win/loss streaks**, **max drawdown** — plus PnL **breakdowns by
+market, symbol, emotion and setup**, so you can see exactly which setup (or which mood)
+makes or loses your money.
+
+### 5. Daily Review + session stopwatch
+- The **session stopwatch** in the top bar tracks focused trading time; it keeps a
+  **daily total** so you know how long you actually sat at the charts.
+- **Daily Review** shows today's PnL, session time and today's trades. Write a short
+  **reflection** and **tomorrow's goals**; past reviews stay listed below.
+- A **live clock** sits in the top bar on every screen.
+
+### 6. Settings, backup & data tools
+- **Trading settings:** your name, currency symbol, starting balance, default risk %,
+  default leverage (used for margin estimates).
+- **Export backup (JSON)** — full snapshot; **Restore backup** brings it back on any device.
+- **Export trades (CSV)** for Excel/Sheets; **Import trades (CSV)** to bring trades in.
+- **Load sample data** to explore with realistic trades (tagged `sample`, delete anytime).
+- **Delete all data** wipes everything after confirmation. Back up first!
+- **About** card shows the app version; data stays on your device — no account, no cloud.
+
+### 7. Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| `N` | New trade |
+| `C` | Calculator |
+| `D` | Dashboard |
+| `Ctrl + S` | Save the open form |
+| `Esc` | Close / cancel |
+
+Shortcuts pause automatically while you are typing in a field.
+
+### 8. Install it everywhere
+- **Web / PWA:** open the [web app](https://dawood-me.github.io/trading-journal/app.html),
+  then browser menu → **“Add to Home screen” / “Install app”**. It gets the TradePulse icon,
+  opens full-screen and works **offline**.
+- **Windows:** download the installer (or portable `.exe`) from
+  [Releases](https://github.com/dawood-me/trading-journal/releases/latest) and run it.
+  Data lives in a `journal-data.json` file in your app-data folder.
+- **Android:** download the **APK** from the same release and install it
+  (allow “install from this source” if Android asks). The PWA above is the zero-install alternative.
+
+---
+
+## 🚀 Run / build it yourself
+
+**Web (no install):** open the GitHub Pages link above, or serve the folder:
 ```bash
 npx serve .        # or: python -m http.server
 ```
@@ -60,50 +147,87 @@ npm install
 npm start
 ```
 
-**Android APK:** push a version tag or run the *Build Android APK* workflow — CI builds a debug-signed, directly installable APK (release/Play Store signing needs Dawood's keystore later). Or install the PWA from the web app today.
-
 **Build Windows installer + portable exe:**
 ```bash
 npm run build      # output in dist/
 ```
-Or push a version tag (`v1.0.0`) — GitHub Actions builds on Windows and attaches the `.exe` files to the Release automatically.
+
+**Android APK:** push a version tag or run the *Build TradePulse Android APK* workflow —
+CI builds a debug-signed, directly installable APK and attaches it to the Release.
+(Release/Play Store signing needs Dawood's keystore later; the app icon comes from
+`assets/icon.png` — Capacitor generates every Android size from it.)
 
 **Tests:**
 ```bash
 npm test           # calculation engine unit tests (node --test)
 ```
 
-## 🗂️ Structure
+## 🗂️ Architecture
+
+One vanilla-JS codebase, no build step for the web, no CDN dependencies (offline-safe):
 
 ```
-index.html            Landing / marketing website (GitHub Pages root)
-app.html              Web app entry (PWA; Electron + Capacitor load this)
+index.html            Landing website (GitHub Pages root)
+app.html              The app (PWA entry; Electron + Capacitor load this exact UI)
+assets/               TradePulse icon (all sizes), favicon, banner, previews
 css/app.css           DevServices CTA theme — dark navy, blue gradient, curves & glow
-js/calc.js            Pure calculation engine (unit-tested)
-js/store.js           Persistence (localStorage / Electron file bridge)
-js/charts.js          Dependency-free canvas charts (offline-safe)
+css/landing.css       Landing website styles
+js/calc.js            Pure calculation engine (unit-tested vs. the Python original)
+js/store.js           Persistence (localStorage / Electron file bridge), sync queue
+js/charts.js          Dependency-free canvas charts
+js/sync.js            Offline queue + Supabase REST adapter (off until configured)
 js/app.js             UI: Dashboard · Journal · Calculator · Analytics · Review · Settings
 electron/main.cjs     Secure Electron shell (contextIsolation on, no nodeIntegration)
-capacitor.config.json Android wrapper config (APK built in CI)
+capacitor.config.json Android wrapper (appName: TradePulse)
 manifest.webmanifest  PWA manifest (+ sw.js offline service worker)
-database/             PostgreSQL/Supabase schema + key queries (see docs/DATABASE.md)
-electron/preload.cjs  Minimal data bridge
-tests/calc.test.js    Formula tests vs. the original Python calculator
-.github/workflows/    Windows build + release automation
+database/             schema.sql + queries.sql (PostgreSQL / Supabase)
+docs/DATABASE.md      Database & sync plan
+docs/VERSIONING.md    Version rules + release process
+CHANGELOG.md          Every version, what changed
+tests/calc.test.js    Formula tests
+.github/workflows/    Windows + APK build & release automation
 ```
+
+## ☁️ Database plan (next step)
+
+The database layer is **already built**: `database/schema.sql` (profiles, trades,
+daily reviews, sessions, settings — indexes, `updated_at` triggers, soft delete,
+Row Level Security so each user only sees their own rows), `database/queries.sql`
+(CRUD, incremental sync pull, stats, equity curve, heatmap, streaks, search) and
+`js/sync.js` (offline change queue + Supabase REST adapter, last-write-wins).
+Next step: create the Supabase project, run the schema, add login, flip sync on —
+then web, Windows and Android share **one database**. Full plan: [docs/DATABASE.md](docs/DATABASE.md).
 
 ## 📜 Version history
 
+Full details in [CHANGELOG.md](CHANGELOG.md) · rules in [docs/VERSIONING.md](docs/VERSIONING.md)
+
 | Version | What changed |
 |---|---|
-| **v1.0.0** | First polished release: merged Bloomberg-style journal prototype + Python calculator v5.0 into one app; DevServices CTA theme; analytics, daily review, growth tools, CSV/JSON data tools; secure Electron shell; GitHub Actions Windows builds |
+| **v1.0.1** | Named **TradePulse** everywhere (web, Windows, APK, website, repo); one new icon in every size + favicon + social banner; beautiful README with full usage guide; CHANGELOG + versioning docs; About card in Settings |
+| **v1.0.0** | First polished release: merged Bloomberg-style journal prototype + Python calculator v5.0 into one app; DevServices CTA theme; analytics, daily review, growth tools, CSV/JSON data tools; secure Electron shell; GitHub Actions Windows + APK builds; database layer ready |
+
+## 🛣️ Roadmap
+
+- [ ] Connect the shared database (Supabase) — sync web ↔ Windows ↔ Android
+- [ ] Login (same account on all three apps)
+- [ ] Release-signed APK (keystore) for Play Store readiness
+- [ ] Screenshot cloud storage, trade calendar heatmap view
 
 ---
 
 <div align="center">
 
+<img src="assets/icon.png" width="64" alt="TradePulse icon" />
+
 Built by **Dawood Tariq** · [DevServices](https://portfolio-web.great-site.net/) · Khanewal, Punjab, Pakistan
 
-*Plan the trade. Size the position. Log the result. Review the lesson.*
+[Website](https://portfolio-web.great-site.net/) ·
+[Email](mailto:reach.dawoodtariq@gmail.com) ·
+[WhatsApp](https://wa.me/923092927512) ·
+[LinkedIn](https://linkedin.com/in/dawood-capital) ·
+[GitHub](https://github.com/dawood-me)
+
+*TradePulse v1.0.1 — Plan the trade. Size the position. Log the result. Review the lesson.*
 
 </div>

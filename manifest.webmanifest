@@ -1,31 +1,31 @@
 {
   "background_color": "#0b1220",
-  "description": "Complete trading journal and position-size calculator by Dawood Tariq (DevServices).",
+  "description": "TradePulse \u2014 Trading Journal by DevServices. Journal, position-size calculator, analytics and daily review by Dawood Tariq.",
   "display": "standalone",
   "icons": [
     {
-      "purpose": "any",
-      "sizes": "192x192",
       "src": "assets/icon-192.png",
-      "type": "image/png"
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "purpose": "any",
-      "sizes": "512x512",
       "src": "assets/icon-512.png",
-      "type": "image/png"
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "purpose": "maskable",
+      "src": "assets/icon-maskable-512.png",
       "sizes": "512x512",
-      "src": "assets/icon-512.png",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
-  "name": "Trading Journal \u2014 DevServices",
+  "name": "TradePulse \u2014 Trading Journal by DevServices",
   "orientation": "portrait-primary",
   "scope": ".",
-  "short_name": "Trading Journal",
+  "short_name": "TradePulse",
   "start_url": "app.html",
   "theme_color": "#1d4ed8"
 }

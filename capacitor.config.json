@@ -1,1 +1,12 @@
-{"android":{"allowMixedContent":false},"appId":"com.devservices.tradingjournal","appName":"Trading Journal","backgroundColor":"#0b1220","server":{"androidScheme":"https"},"webDir":"www"}
+{
+  "android": {
+    "allowMixedContent": false
+  },
+  "appId": "com.devservices.tradingjournal",
+  "appName": "TradePulse",
+  "backgroundColor": "#0b1220",
+  "server": {
+    "androidScheme": "https"
+  },
+  "webDir": "www"
+}
