@@ -601,3 +601,251 @@ brand (dark navy + one blue accent), layout and functionality unchanged.
 Every design variant/version now saves its previews in
 [`docs/variants/`](variants/README.md) **before release**, so variants can
 be compared side by side. See that folder's index.
+
+---
+
+## 15. Round 2 (2026-12-28) — v1.1.0 perfection pass for v1.2.0
+
+> Round 1 (§1–§14) set the identity: dark navy, one blue accent, Apple feel,
+> calendar/equity/R-analytics, guardrails, checklist, playbook/tag analytics,
+> MT4/MT5 import. Round 2 asks a harder question: **where does shipped
+> v1.1.0 still lose to TradeZella / TraderSync / Edgewonk / Tradervue and to
+> Apple HIG / Apple apps, and what is honestly fixable in v1.2.0 without
+> breaking the offline architecture?**
+>
+> Hard constraints, unchanged and non-negotiable for every verdict below:
+> **100% offline / local-first, one codebase (web PWA + Windows Electron +
+> Android Capacitor), no broker sync, no tick/candle replay, no AI cloud,
+> no CDN fonts/libraries, no invented social proof.** Dawood loves the
+> Apple feel, so Apple is the polish bar; the journals are the analytics
+> bar. Anything that needs market data, broker credentials, a server, or a
+> metered AI model is **Reject** for v1.2.0 — however good it looks in a
+> competitor screenshot. The design must never imply a capability DCT
+> does not have. That is the anti-slop rule.
+
+### 15.1 Verdict in one paragraph
+
+v1.1.0 already covers the *core journal loop* the four competitors share —
+log, calendar heatmap, equity curve, win rate / profit factor / expectancy,
+R-multiples, weekday/hour breakdowns, setup (playbook) and tag analytics,
+psychology tags, daily review, CSV/MT4/MT5 import, JSON backup. It does
+**not** yet match them on three things that are all buildable offline:
+(1) *interpretation* — competitors turn the same numbers into ranked,
+plain-language findings (TradeZella/Zella AI and TraderSync/Cypher by cloud
+AI, Edgewonk Edge Finder by scheduled scan, Tradervue by deep static
+reports); DCT v1.1.0 mostly shows charts and leaves the reading to the
+user. (2) *Behaviour over time* — Edgewonk's Tiltmeter/efficiency and
+TraderSync's plan-rule grading make discipline a time series, not a single
+score; DCT has a discipline score + guardrail banners but no tilt/risk
+trajectory. (3) *Finish* — Apple-grade targets, safe areas, contrast,
+sticky headers, numeric alignment and focus/ARIA are exactly where a
+web/Electron/Capacitor app betrays itself as "a website in a wrapper"
+next to Apple Stocks/Health. v1.2.0 therefore adopts a **deterministic
+insights engine, a tilt/risk meter, an onboarding checklist, and a
+data-safety/backup-health surface**, plus a systematic Apple/HIG finish
+pass — and explicitly rejects broker sync, replay, and cloud AI.
+
+### 15.2 Head-to-head: DCT v1.1.0 vs the four journals
+
+| Dimension | TradeZella | TraderSync | Edgewonk | Tradervue | DCT v1.1.0 today | Round-2 gap |
+|---|---|---|---|---|---|---|
+| Capture | 500+ broker/prop auto-sync; CSV fallback | 190+ auto-sync, 700+ import; fills grouped with fees | 200+ CSV templates, MT4/MT5 auto-sync | 80+ broker auto-import | Manual + CSV + MT4/MT5 statement import; screenshots | **Accepted gap.** No broker sync offline — make import/manual faster and safer instead of faking sync |
+| Reports | "300+ reports": expectancy by setup/hour/weekday/instrument, MFE/MAE, running P&L + drawdown | Reports by time/setup/symbol/side/account; Evaluator, What-If, Rolling Exit, MFE/MAE | 50+ stats, Chart Lab, custom stat slots, Sharpe/Sortino | 100+ reports; five core (win/loss, expectancy, cumulative P&L/drawdown); Compare cohorts | Equity, calendar, R-distribution, weekday/hour, playbook, tags, period reports, streaks, max DD | Depth is enough; **ranking + interpretation** is missing. More charts ≠ better |
+| Interpretation | Zella AI: NL questions, auto-tagging, session review, weekly/monthly AI reports (metered credits) | Cypher AI coach: voice/chat, every number traced to trades, plan rules graded | Edge Finder: scheduled scan, "total edge leak", most expensive mistakes, best times | No AI; exit efficiency / best-exit P&L (Gold), drawdown-period reports | One insight line (strongest market/mindset); tag table worst-first | **Biggest adoptable gap.** Deterministic, local, traceable insights — same job, no cloud, no credits |
+| Psychology | Playbooks, habits reports | Mistake/emotion tags drive reports; plan-rule adherence | **Tiltmeter** (discipline streaks overlaid on equity), mental tags, efficiency %, session report cards, missed trades | Tagging/filtering only | Emotion tag + 1–5 execution, 5-tick checklist, discipline score, guardrails | Score exists, **trajectory + cost** do not. Tilt/risk meter closes this |
+| Replay / backtest | Tick replay (1s), manual bar-by-bar + AI backtests on 11+ years data | Market Replay tick-by-tick, AI backtester | Performance simulator | Entry/exit markers on price charts | None (calculator + growth tools instead) | **Reject.** Needs market data; offline DCT cannot do it honestly |
+| What-if | Via AI/backtest | What-If Simulator: skip a trade type, real vs what-if curves, skipped trades marked | Edge Finder: result had rules been followed | Exit analysis: move last exit within time/risk window → best-exit P&L + efficiency | Growth/drawdown-recovery calculators only | **Adopt the journal-data subset:** rule what-ifs on own history (daily stop, stop after N losers, skip a tag/setup). No price data needed |
+| Mobile | Web + app; dense analytics | iPhone/Android app | Browser-based, desktop-first, cramped on phones | Web-only, no mobile app | PWA + Android APK + Windows, one UI | DCT's structural advantage — **only if** touch/safe-area/table-card finish is Apple-grade |
+| Trust / data | Cloud, paid, no free plan, AI metered | Cloud, paid tiers, AI credits | Cloud, one annual plan | Cloud, free/Silver/Gold | **100% local, free, offline, JSON backup** | DCT's differentiator. v1.2.0 must make data-safety *visible* (backup health), not just true |
+
+Reading note: competitor prices/plan splits disagree across review sources
+and change often; no verdict below depends on a price. Feature claims are
+taken from product/help pages first, reviews second (sources §15.9).
+
+### 15.3 Apple HIG + Apple apps audit (the polish bar)
+
+Dawood's Apple-feel direction (§14) got typography, materials, corners and
+motion right. Round 2 audits the *measurable* HIG floor v1.1.0 has not yet
+systematically met, using Apple Stocks as the finance-app reference:
+watchlist rows with sparkline + price + change at a glance, tap → interactive
+chart with range control and scrub-to-value, details as quiet label/value
+rows below, restraint over customisation, and accessibility features
+(VoiceOver, Larger Text, Differentiate Without Colour Alone, Sufficient
+Contrast) treated as product features, not compliance afterthoughts.
+
+| HIG / Apple-app expectation | What it means concretely | v1.1.0 risk | v1.2.0 fix (planned) |
+|---|---|---|---|
+| Hit region ≥ **44×44pt** (Buttons HIG), spacing so controls are distinguishable | Icon buttons, chips, calendar cells, table row actions, segmented options all ≥44px tall/wide on touch; visual glyph may be smaller, hit area may not | §14 set 44px landing CTAs / 40px app buttons; small icon/chip/calendar targets likely remain | **44px targets everywhere interactive** (desktop may keep 40px visual height only if hit area is 44px); ≥8px between adjacent targets, more around destructive actions |
+| Contrast: **4.5:1** text ≤17pt, **3:1** ≥18pt/bold (Accessibility HIG, WCAG AA) | Muted/faint text on navy, green/red P&L text, calendar wash text, placeholder text all measured, not eyeballed | `--muted`/`--faint` on `--panel`, translucent washes, small 11px labels are the usual failures | **Contrast pass with measured ratios**; raise faint/muted until AA; never colour-alone (sign/arrow/label with every green/red) |
+| Safe areas: backgrounds bleed edge-to-edge, **interactive content stays inside** notch/home-indicator insets | `env(safe-area-inset-*)` on topbar, bottom nav/actions, modal/drawer, toast; never hardcode device insets | Fixed top/bottom chrome in PWA/APK can sit under notch/home indicator | **Safe-area padding** via `max(16px, env(safe-area-inset-bottom))` pattern on all fixed chrome, both platforms + landing |
+| Larger text: support enlargement to **at least 200%**, minimum sizes respected | Layout reflows instead of clipping; rows/cards grow; no fixed-height text containers | Fixed KPI/card/table heights, truncating labels at browser zoom / Android font scale | Flexible heights, wrap-then-stack rules, test at 200% zoom; essential numbers never clipped |
+| One prominent action per view; press state always; familiar icons + verb labels | One gradient/primary per screen, visible `:active` press feedback, icon+label where meaning is not universal | Gradient budget (§10) can leak; icon-only actions without labels | Enforce one-primary rule in review checklist; press-scale kept; `aria-label` + tooltip/title on every icon-only control |
+| Clarity / deference / depth; chrome recedes, content leads (Stocks pattern) | Numbers and charts are the interface; bars/materials stay quiet; drill-down: summary → detail, scrub chart for exact value | Dashboard can still read as equal-weight cards (Round-1 §4 risk) | KPI hierarchy + insight-first order kept; chart scrub/tooltip exact values; label/value detail rows in trade drawer |
+| Recover from mistakes; keep people informed (Design Principles) | Undo/confirm on destructive actions, clear feedback, data safety is visible | Delete-all / restore / import overwrite are high-stakes, low-feedback moments | **Data-safety surface**: backup age, last export, restore preview, confirmations naming exactly what will be replaced |
+
+### 15.4 Gap list — adopt / reject with rationale
+
+| # | Gap (source) | Verdict | Rationale — offline, Apple feel, no slop |
+|---|---|---|---|
+| 1 | Cloud AI coach / agents: Zella AI auto-tag + session review, Cypher voice coach (TradeZella, TraderSync) | **Reject cloud AI; Adopt deterministic insights engine** | Same user job — "tell me what my data says" — done locally with grouped statistics, minimum-sample guards and traceable numbers. No credits, no data leaving the device, no hallucinated advice, works in Electron/APK offline. Never label it "AI" |
+| 2 | Edge Finder scheduled scan: edge leak, expensive mistakes, best times (Edgewonk) | **Adopt (deterministic form)** | Pure computation over journal fields DCT already stores (setup, tag, emotion, hour, weekday, checklist, R). Ranked findings with $ / R cost and sample size; suppress findings under sample thresholds |
+| 3 | Tiltmeter + efficiency %: discipline streaks overlaid on equity (Edgewonk) | **Adopt as tilt/risk meter** | DCT already captures emotion, execution rating, checklist and guardrails; v1.2.0 turns them into a visible trajectory + current-state meter. Formula shown in UI — an unexplained score is slop (§4), a defined meter is not |
+| 4 | Plan-rule grading: off-plan trades netted separately (TraderSync Cypher rules) | **Adopt (checklist form)** | Full-checklist vs broken-checklist P&L/R already computable; surface "rule breaks cost you $X" in insights. No NL rule parser needed |
+| 5 | What-If Simulator on own trades: real vs rule-filtered curve (TraderSync); rules-followed result (Edgewonk) | **Adopt, scoped** | Daily-stop, stop-after-N-losers, skip-tag/setup/emotion filters over stored trades; both curves + skipped-trade count. Honest because it replays *decisions*, not prices. Label counterfactual clearly |
+| 6 | Exit efficiency / best-exit P&L, MFE/MAE (Tradervue Gold, TraderSync, TradeZella) | **Reject for v1.2.0** | Needs intraday price path per trade. Estimating it from entry/exit/SL/TP would fabricate precision — a blunder, not a feature. Revisit only if user-entered MFE/MAE fields are added deliberately |
+| 7 | Broker/prop auto-sync 80–500+ integrations (all four) | **Reject** | Requires credentials, servers, per-broker maintenance; breaks offline/local promise. Compensate: faster manual entry, robust CSV/MT4/MT5 import with preview + duplicate detection, import health report |
+| 8 | Tick replay / market replay / bar-by-bar backtesting (TradeZella, TraderSync) | **Reject** | Needs licensed market data + storage; cannot ship honestly in an offline free app. Calculator + what-if-on-history is DCT's honest substitute |
+| 9 | 100–300+ report catalogue (all four) | **Reject catalogue; Adopt ranked findings** | Report count is marketing; Tradervue proves correct math + speed beats decoration, TradeZella's own redesign proves unread analytics get ignored. DCT wins by surfacing the 3–5 findings that matter, each drillable to its trades |
+| 10 | Compare cohorts side-by-side (Tradervue Compare) | **Adopt, later (P1)** | Winners vs losers / period vs period / setup vs setup from stored data; strong causal-review pattern. After insights engine, not before |
+| 11 | Session report cards + missed-trade logging (Edgewonk) | **Adopt session card; Defer missed trades** | Daily Review already exists — add a compact session grade (P&L, discipline, guardrail proximity, one lesson). Missed trades need new capture UX; P2 |
+| 12 | Onboarding: feature-dense first run (TradeZella pre-redesign failure; §8) | **Adopt onboarding checklist** | Apple-style progressive setup: balance → risk defaults → first trade or sample data → first backup. Checklist state persists, dismissible, never a coach-mark tour |
+| 13 | Data-safety visibility (none of the four lead with it; Apple Design Principles demand it) | **Adopt backup-health surface** | Local-first is DCT's differentiator and its risk: no cloud copy exists. Show last-backup age, trade count, storage estimate, one-tap export; warn before destructive/restore actions with exact counts |
+| 14 | Customisable widget dashboards (TradeZella/Edgewonk/TradesViz pattern, §2) | **Reject** | Persistence + empty-state burden, most users never rearrange. Fixed professional grid with correct hierarchy (§15.6) beats a builder |
+| 15 | Gamified score as hero (Zella/Edge Score pattern, §4) | **Reject as hero; Adopt defined meters** | Tilt/risk + discipline shown with inputs and formula, in context — never a single unexplained number as the dashboard headline |
+| 16 | Apple finish: 44px, safe-area, contrast, larger-text reflow (HIG) | **Adopt, systematic** | This is the difference between "Apple-inspired" and "Apple-feel". Measurable, testable, desktop+mobile (§15.5) |
+| 17 | Table craft: sticky headers, right-aligned tabular numerics, `aria-sort`, focus not obscured (Stripe/Edgewonk + table a11y practice) | **Adopt** | Tables are the truth (§7); long trade lists must keep column meaning while scrolling, on desktop and as cards on mobile |
+| 18 | Focus/ARIA completeness: visible `:focus-visible`, labels, live regions, modal focus trap + return | **Adopt** | Keyboard is a first-class input on Windows/web; VoiceOver/TalkBack on mobile. Invisible focus is a blunder, not a style choice |
+
+### 15.5 Planned v1.2.0 adoptions — specification
+
+**A. Deterministic insights engine (local, traceable, no "AI" label).**
+Grouped statistics over stored trades only: by setup, tag, emotion, weekday,
+hour, symbol, checklist adherence, guardrail proximity, streak position
+(e.g. trades after a loss). Each insight = one plain sentence + the numbers
+behind it + sample size + tap/click → filtered trade list (TraderSync's
+"every number traces back to your trades", without the cloud). Guards:
+minimum trades per group (default ≥5, ≥10 for headline ranking), effect
+shown in $ and R where risk is known, period named ("last 90 days"),
+dismissible, max 3–5 shown ranked by absolute cost/opportunity. No insight
+may claim causation ("Tuesdays cost you…" is description; "stop trading
+Tuesdays" is advice — show the data, let Dawood decide). Empty/small-sample
+state says exactly how many more trades are needed. Unit-testable pure
+functions, same engine on all surfaces.
+
+**B. Tilt / risk meter.** Current-state meter from today's behaviour:
+guardrail proximity (daily loss, max trades), checklist adherence today,
+emotion/execution trend, loss-streak + time-since-loss, risk-% violations.
+Three calm states (steady / caution / stop) with the contributing factors
+listed — never a naked number. History strip (per-day tilt vs day P&L,
+Edgewonk overlay idea at DCT scale) in Analytics. Colour is semantic and
+paired with text label; amber/red reserved for genuine caution/stop, so the
+meter does not cry wolf. Formula documented in-app ("How this is
+calculated") — transparency is the anti-slop mechanism.
+
+**C. Onboarding checklist.** First-run card, Apple-setup style: ① set name +
+starting balance ② set risk defaults/guardrails ③ add first trade, import
+CSV/MT4/MT5, or load labelled sample data ④ export first backup. Each step
+deep-links to the real control, ticks itself when done, progress persists
+locally, whole card dismissible and re-openable from Settings. Zero-trade
+dashboard shows this instead of zero KPIs (§8). Sample data stays labelled
+and one-click removable; it never mixes silently with real trades in
+insights (excluded or clearly flagged).
+
+**D. Data-safety / backup health.** Settings + dashboard-quiet indicator:
+last backup date/age, trades/reviews counts, approximate local storage,
+backup-health state (fresh / ageing / never) with one-tap JSON export.
+Restore = preview first (counts, date range, what will be replaced) then
+confirm; import = preview + duplicate detection + skipped-row report;
+delete-all = typed/explicit confirm naming counts. This converts DCT's
+local-first promise from a claim into a visible, checkable surface — the
+honest counterpart to competitors' cloud sync.
+
+**E. Apple/HIG finish pass (desktop + mobile, measurable).**
+44px minimum hit targets; safe-area insets on all fixed chrome
+(topbar/sidebar/footer/modal/drawer/toast, PWA + APK + landing);
+contrast measured to 4.5:1 / 3:1 with muted/faint tokens raised as needed;
+larger-text/200%-zoom reflow without clipping; sticky table headers with
+opaque background + `scroll-margin-top` so focused rows are never hidden
+under the header; numeric columns right-aligned with `tabular-nums`,
+consistent decimals/currency, headers aligned to their column; focus/ARIA:
+`:focus-visible` ring everywhere, `aria-label` on icon-only controls,
+`aria-sort` on the one sorted column, polite live region for sort/filter/
+insight changes, modal/drawer focus trap + Esc + focus return, chart
+tooltips reachable by tap and keyboard where feasible. Reduced-motion and
+differentiate-without-colour (sign/arrow/label) respected throughout.
+
+### 15.6 Professional grid — desktop + mobile (no AI-slop layout)
+
+- **One grid, one gutter:** 12-column mental grid, 16px gutter everywhere,
+  content max-width ~1320px, page padding 24px desktop / 16px mobile
+  (Round-1 §2, kept). Cards align to grid edges; no orphan widths, no
+  per-page padding drift. Uneven gaps remain the fastest "unfinished" tell.
+- **Order is meaning:** summary (KPI strip, ≤5, hero Net P&L) → insight/
+  tilt state → trend (equity + drawdown) → breakdown (calendar, weekday/
+  hour, playbook/tags) → detail (trades table). Same order every view;
+  never grouped by chart type, never 8–14 equal tiles.
+- **Desktop (≥1024px):** sidebar + topbar (frosted materials, §14), KPI
+  strip 5-across, equity 8 cols + side list/calendar 4 cols, tables full
+  width with sticky header and right-pinned Net P&L.
+- **Tablet / small laptop (768–1023px):** KPI 3+2, chart full width, side
+  list below; sidebar collapses before content squeezes.
+- **Mobile (<768px):** single column, KPI 2-column grid (hero full width),
+  calendar cells date + compact P&L, tables become cards (symbol+P&L top
+  row, meta second, chips third — never a horizontally scrolling 7-column
+  table), bottom actions inside safe area, 44px targets, one primary
+  action reachable by thumb.
+- **Blunder removal checklist (review every screen):** no emoji icons, no
+  gradient text/borders, no glow on every card, no fake numbers/logos/
+  testimonials, no "AI" wording for deterministic math, no unexplained
+  scores, no `NaN%`/`+∞%`/empty-chart states, no truncated essential
+  numbers, no colour-only meaning, no hover-only actions on touch, no
+  horizontal page scroll at 320px, no landing claim the app cannot prove.
+
+### 15.7 Sequencing + acceptance criteria for v1.2.0
+
+1. **Finish first (E + grid):** targets, safe-area, contrast, sticky
+   headers, numeric alignment, focus/ARIA — verified at 320px, 768px,
+   1280px, 200% zoom, keyboard-only, reduced-motion.
+2. **Trust surfaces (C + D):** onboarding checklist + backup health —
+   verified from a true zero-data state and a restore-over-existing-data
+   state.
+3. **Interpretation (A + B):** insights engine + tilt/risk meter with
+   sample guards and drill-down — verified against sample data with known
+   expected findings, and against <5-trade data (must stay quiet).
+4. **Variant screenshots** for v1.2.0 saved in `docs/variants/` before
+   release (§14 rule), desktop + mobile, compared against v1.1.0.
+5. Nothing in v1.2.0 may imply broker sync, replay, MFE/MAE, or cloud AI
+   in UI copy, landing copy, or README. If it is not computed from stored
+   journal data on-device, it is not claimed.
+
+### 15.8 What v1.2.0 deliberately does not chase
+
+Broker sync, tick replay, backtesting on market data, MFE/MAE/exit
+efficiency, cloud AI agents, social/mentor spaces, widget builders, paid
+tiers. Each is a competitor headline that requires data, servers, or
+metering DCT does not have offline. Chasing them would produce exactly
+the AI slop Dawood asked to remove: impressive surfaces over fabricated
+or borrowed substance. DCT's honest edge remains: **free, local, offline,
+Apple-feel, discipline-first — and now able to explain its own numbers.**
+
+### 15.9 Round-2 sources (verbatim URLs)
+
+Trading journals
+- TradeZella review — broker auto-import, 300+ reports, replay, Zella AI, pricing change — https://www.quantum-algo.com/blog/guides/tradezella-review/
+- TradeZella review — 500+ integrations, 300+ reports, replay, metered AI credits — https://desk.clarveo.app/blog/tradezella-review
+- TradeZella features/pricing — auto-sync, Zella AI credits, tick replay, backtesting — https://optionsstack.com/tools/tradezella/
+- TraderSync trading journal — Cypher AI coach, reports, What-If Simulator, MFE/MAE — https://tradersync.com/trading-journal/
+- TraderSync home — auto-sync, Cypher, Market Replay, AI backtester — https://tradersync.com/
+- TraderSync breakdown — capture → context → statistics → plan-checking chain — https://www.LuxAlgo.com/blog/tradersync-trade-journal-breakdown/
+- Edgewonk trading psychology — Tiltmeter, mental tags, sessions, efficiency — https://edgewonk.com/trading-psychology
+- Edgewonk analysis — Tiltmeter overlay, Edge Finder edge leak, mistake cost — https://www.LuxAlgo.com/blog/edgewonk-journal-tool-analysis/
+- Edgewonk review — Tiltmeter dollar attribution, emotion analytics — https://besttradingjournal.com/reviews/edgewonk/
+- Tradervue exit analysis (help) — best-exit P&L, efficiency methodology — https://help.tradervue.com/article/3428-exit-analysis
+- Tradervue drawdown reports (help) — drawdown periods, R expectancy trend — https://help.tradervue.com/article/4092-drawdown-reports
+- Tradervue review — 80+ broker imports, 100+ reports, MFE/MAE, web-only — https://traderhq.com/tradervue-review-trade-journaling-performance-analytics/
+
+Apple HIG + Apple apps
+- Apple HIG — Buttons (44×44pt hit region, one prominent action, press state) — https://developer.apple.com/design/human-interface-guidelines/buttons
+- Apple HIG — Accessibility (200% text, 4.5:1 / 3:1 contrast, minimum sizes) — https://developer.apple.com/design/human-interface-guidelines/accessibility
+- Apple HIG — Design principles (recover from mistakes, keep people informed, data safety) — https://developer.apple.com/design/human-interface-guidelines/design-principles#new_tab
+- Apple Stocks app — watchlists, sparklines, interactive charts, accessibility features — https://apps.apple.com/gb/app/stocks/id1069512882/
+- Apple Support — Check stocks on iPhone (watchlist → chart → details flow) — https://support.apple.com/en-au/guide/iphone/iph1ac0b1bc/18.0/ios/18.0
+
+Table craft / accessibility practice
+- Accessible high-contrast data tables — tabular-nums, right alignment, sticky headers, `aria-sort`, focus not obscured, mobile cards — https://mituakter.com/dispatches/accessible-high-contrast-data-tables-mobile
+- Data table design patterns for dashboards — alignment, pinned headers, sort state — https://artofstyleframe.com/blog/data-table-design-patterns-dashboards/
+
+*Round-2 note: competitor feature/pricing pages change frequently and
+review sources disagree on current plan splits; no adopt/reject verdict
+above depends on a competitor price or plan boundary — only on whether
+the capability is honestly computable offline from DCT's own journal data.*

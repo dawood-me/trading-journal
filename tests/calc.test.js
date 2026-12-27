@@ -239,3 +239,38 @@ test('own DCT Trade Journal CSV still imports; MT time normalisation', () => {
   assert.equal(normalizeMtTime('05.01.2026 09:05'), '2026-01-05T09:05');
   assert.equal(normalizeMtTime(''), '');
 });
+
+import { tradeInsights, tiltStatus, backupHealth, stateSizeKb } from '../js/calc.js';
+
+const mkTrade = (over={}) => ({ symbol:'XAUUSD', market:'Forex', direction:'LONG', status:'CLOSED',
+  openTime:'2026-12-21T10:00', closeTime:'2026-12-21T11:00', pnl:100, setup:'Breakout', emotion:'Calm', ...over });
+
+test('insights: needs minimum sample, surfaces strength + leak', () => {
+  assert.deepEqual(tradeInsights([mkTrade()]), []);
+  const trades = [
+    ...Array.from({length:4},(_,i)=>mkTrade({pnl:120, openTime:`2026-12-${21+i}T10:00`, closeTime:`2026-12-${21+i}T11:00`})),
+    ...Array.from({length:4},(_,i)=>mkTrade({pnl:-80, setup:'Range fade', emotion:'FOMO', openTime:`2026-12-${21+i}T14:00`, closeTime:`2026-12-${21+i}T15:00`})),
+  ];
+  const ins = tradeInsights(trades);
+  assert.ok(ins.length >= 2 && ins.length <= 4);
+  assert.ok(ins.some(i=>i.kind==='strength'));
+  assert.ok(ins.some(i=>i.kind==='leak'));
+});
+
+test('tilt meter: calm with no trades, stop when loss limit hit', () => {
+  const now = new Date(2026,11,28,12,0);
+  assert.equal(tiltStatus([], {}, now).level, 'calm');
+  const trades = [mkTrade({pnl:-60, openTime:'2026-12-28T10:00', closeTime:'2026-12-28T11:00'}),
+                  mkTrade({pnl:-60, openTime:'2026-12-28T11:30', closeTime:'2026-12-28T12:00', ruleViolation:true})];
+  const t = tiltStatus(trades, {dailyLossLimit:100, maxTradesPerDay:5}, now);
+  assert.equal(t.level, 'stop'); assert.ok(t.score>=70); assert.equal(t.lossStreak,2);
+});
+
+test('backup health + state size', () => {
+  const now = new Date(2026,11,28);
+  assert.equal(backupHealth(null, 0, now).status, 'empty');
+  assert.equal(backupHealth(null, 5, now).status, 'never');
+  assert.equal(backupHealth('2026-12-28T00:00:00', 5, now).status, 'fresh');
+  assert.equal(backupHealth('2026-12-01T00:00:00', 5, now).status, 'stale');
+  assert.ok(stateSizeKb({trades:[mkTrade()]}) > 0);
+});

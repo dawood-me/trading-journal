@@ -639,3 +639,10 @@ body{font-size:17px;line-height:1.55;letter-spacing:-.011em}
   .hero-inner,.preview{animation:none}
   .btn:hover,.feature-card:hover{transform:none}
 }
+
+/* Perfection pass v1.2.0: grid measure, contrast, safe-area, targets */
+:root{--faint:#8196b0}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.wrap,.container{max-width:1180px}
+@media(pointer:coarse){a.btn,button,.faq summary{min-height:44px}}
+@media(max-width:768px){.sec-head h2{letter-spacing:-.022em}}
