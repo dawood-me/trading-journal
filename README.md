@@ -162,6 +162,13 @@ CI builds a debug-signed, directly installable APK and attaches it to the Releas
 npm test           # calculation engine unit tests (node --test)
 ```
 
+**Branching:** `main` is stable and release-tagged only (Pages deploys from it) —
+never commit to it directly. Work happens on `feature/*` / `fix/*` branches off
+`develop`, merges back into `develop` via PR once tests pass, and a release PR
+`develop` → `main` + a `vX.Y.Z` tag ships it (Windows exe + APK build automatically).
+Urgent live bugs use `hotfix/*` off `main`, then back-merge to `develop`.
+Full strategy: [docs/VERSIONING.md](docs/VERSIONING.md).
+
 ## 🗂️ Architecture
 
 One vanilla-JS codebase, no build step for the web, no CDN dependencies (offline-safe):
