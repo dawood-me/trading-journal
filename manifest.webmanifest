@@ -1,6 +1,6 @@
 {
   "background_color": "#0b1220",
-  "description": "TradePulse \u2014 Trading Journal by DevServices. Journal, position-size calculator, analytics and daily review by Dawood Tariq.",
+  "description": "DCT Trade Journal by DevServices. Journal, position-size calculator, analytics and daily review by Dawood Tariq.",
   "display": "standalone",
   "icons": [
     {
@@ -22,10 +22,10 @@
       "purpose": "maskable"
     }
   ],
-  "name": "TradePulse \u2014 Trading Journal by DevServices",
+  "name": "DCT Trade Journal",
   "orientation": "portrait-primary",
   "scope": ".",
-  "short_name": "TradePulse",
+  "short_name": "DCT Journal",
   "start_url": "app.html",
   "theme_color": "#1d4ed8"
 }

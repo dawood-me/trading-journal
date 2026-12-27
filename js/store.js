@@ -13,6 +13,11 @@ export const defaultState = () => ({
     defaultRiskPct: 1,
     leverage: 100,
     traderName: 'Dawood',
+    // Risk guardrails (0 = off) + monthly goal
+    dailyLossLimit: 0,
+    maxTradesPerDay: 0,
+    maxRiskPctPerTrade: 2,
+    monthlyGoal: 0,
   },
 });
 

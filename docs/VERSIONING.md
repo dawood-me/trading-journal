@@ -1,4 +1,4 @@
-# TradePulse — Versioning & Release Process
+# DCT Trade Journal — Versioning & Release Process
 
 Beautiful version control: every release is tagged, documented, and built automatically.
 `main` stays stable and release-tagged only — one bug can never ruin everything,
@@ -6,7 +6,7 @@ because no work lands on `main` directly.
 
 ## Semantic Versioning (MAJOR.MINOR.PATCH)
 
-TradePulse versions look like `v1.0.1` (git tag) / `1.0.1` (`package.json`).
+DCT Trade Journal versions look like `v1.1.0` (git tag) / `1.1.0` (`package.json`).
 
 | Bump | When | Examples |
 |---|---|---|
@@ -65,18 +65,18 @@ git checkout -b feature/database-sync   # or fix/<name>
    landing footer, README badge) and move the CHANGELOG **Unreleased** notes into a
    dated section for the new version. Add a row to the README version-history table.
 3. The release merge commit on `main` is titled `vX.Y.Z: <one-line summary>` — e.g.
-   `v1.0.1: TradePulse name + icon everywhere, README guide, changelog`.
+   `v1.1.0: DCT Trade Journal rename + new logo, design overhaul, guardrails`.
    (Version bump + changelog edits happen on `develop` before the release PR,
    so `main` receives them already finished.)
 4. Tag and publish the GitHub Release:
    - Tag: `vX.Y.Z` on `main`
-   - Title: `TradePulse vX.Y.Z — <short theme>` (e.g. `TradePulse v1.0.1 — One name, one icon`)
+   - Title: `DCT Trade Journal vX.Y.Z — <short theme>` (e.g. `DCT Trade Journal v1.1.0 — New name, new logo, deeper analytics`)
    - Notes: copy the CHANGELOG section for this version; mention download buttons
      (Windows installer + portable, Android APK, web app link).
 5. Automation does the rest — publishing the release (or pushing the `v*` tag) triggers:
-   - **Build TradePulse for Windows** (`.github/workflows/build.yml`) — NSIS installer +
-     portable `.exe` named `TradePulse-<version>-x64.exe`, attached to the Release.
-   - **Build TradePulse Android APK** (`.github/workflows/build-apk.yml`) — APK attached
+   - **Build DCT Trade Journal for Windows** (`.github/workflows/build.yml`) — NSIS installer +
+     portable `.exe` named `DCT-Trade-Journal-<version>-x64.exe`, attached to the Release.
+   - **Build DCT Trade Journal Android APK** (`.github/workflows/build-apk.yml`) — APK attached
      to the Release (debug-signed until the release keystore is added).
    - **GitHub Pages** serves the landing site + web app from `main` root automatically.
 6. Verify: release page shows both downloads, Pages site loads, web app shows the new
@@ -89,7 +89,7 @@ a build without cutting a release.
 
 Like the portfolio repo, each release's downloadable files live on the GitHub Release.
 If a GitHub Packages mirror is wanted later, publish the web bundle as
-`@dawood-me/tradepulse` from the same tag — same version number, no extra bookkeeping.
+`@dawood-me/dct-trade-journal` from the same tag — same version number, no extra bookkeeping.
 
 ## Version history
 
@@ -97,5 +97,6 @@ See [CHANGELOG.md](../CHANGELOG.md) for full details per version.
 
 | Version | Date | Theme |
 |---|---|---|
-| v1.0.1 | 2026-12-28 | TradePulse name + one icon everywhere, README guide, changelog |
+| v1.1.0 | 2026-12-28 | Renamed to DCT Trade Journal + new logo, design overhaul, guardrails/checklist/discipline, deeper analytics, MT4/MT5 import |
+| v1.0.1 | 2026-12-28 | One name + one icon everywhere, README guide, changelog |
 | v1.0.0 | 2026-12-28 | First polished release — journal + calculator, web/Windows/Android, database layer |

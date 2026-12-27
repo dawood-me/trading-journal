@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {
   lotSize, pnlCalc, riskReward, pipsCalc, breakevenWinRate,
   drawdownRecovery, compound, marginEstimate, computeStats, tradeAutoPnl,
+  plannedRisk, rMultiple, rDistribution, pnlByWeekday, pnlByHour,
+  playbookStats, tagStats, periodSummary, disciplineScore, guardrailStatus,
+  parseTradesCsv, normalizeMtTime,
 } from '../js/calc.js';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} !~= ${b}`);
@@ -72,4 +75,167 @@ test('stats: winrate, PF, streaks, drawdown', () => {
 test('trade auto pnl from journal fields', () => {
   near(tradeAutoPnl({ symbol: 'XAUUSD', direction: 'LONG', lot: 0.1, entry: 2650, exit: 2640 }), -100);
   assert.equal(tradeAutoPnl({ symbol: 'BTCUSD', direction: 'LONG', lot: 1, entry: 1, exit: 2 }), null);
+});
+
+/* ---- discipline, guardrails, analytics depth ---- */
+
+// XAUUSD, 0.10 lot, entry 2650, SL 2645 -> 50 pips * $10 * 0.1 = $50 planned risk
+const gold = (pnl, extra = {}) => ({
+  status: 'CLOSED', symbol: 'XAUUSD', direction: 'LONG', lot: 0.1,
+  entry: 2650, sl: 2645, pnl, openTime: '2026-01-05T10:00', ...extra,
+});
+
+test('planned risk + R-multiple from entry/SL/lot/pip value', () => {
+  near(plannedRisk(gold(100)), 50);
+  near(rMultiple(gold(100)), 2);
+  near(rMultiple(gold(-50)), -1);
+  assert.equal(plannedRisk({ symbol: 'BTCUSD', lot: 1, entry: 1, sl: 2 }), null);
+  assert.equal(plannedRisk(gold(10, { sl: null })), null);
+  assert.equal(rMultiple(gold(null)), null);
+});
+
+test('R distribution buckets + skipped count', () => {
+  const trades = [-75, -50, 25, 75, 125, 200].map((p) => gold(p));
+  trades.push({ status: 'CLOSED', symbol: 'BTCUSD', pnl: 500, openTime: '2026-01-05T10:00' });
+  trades.push(gold(999, { status: 'OPEN' })); // open trades excluded entirely
+  const d = rDistribution(trades);
+  assert.deepEqual(d.buckets.map((b) => b.count), [1, 1, 1, 1, 1, 1]);
+  assert.equal(d.counted, 6); assert.equal(d.skipped, 1);
+  near(d.totalR, 6); near(d.avgR, 1); // -1.5 -1 +0.5 +1.5 +2.5 +4
+});
+
+test('PnL by weekday (Mon-first) and by hour, from openTime', () => {
+  const trades = [
+    gold(100, { openTime: '2026-01-05T10:15' }),   // Monday
+    gold(-50, { openTime: '2026-01-06T10:45' }),   // Tuesday
+    gold(20, { openTime: '2026-01-12T14:00' }),    // Monday
+  ];
+  const wd = pnlByWeekday(trades);
+  assert.equal(wd[0].label, 'Mon'); near(wd[0].pnl, 120); assert.equal(wd[0].trades, 2);
+  near(wd[1].pnl, -50); near(wd[1].winRate, 0);
+  const hr = pnlByHour(trades);
+  assert.equal(hr.length, 24);
+  near(hr[10].pnl, 50); assert.equal(hr[10].trades, 2);
+  near(hr[14].pnl, 20); assert.equal(hr[3].trades, 0);
+});
+
+test('playbook stats per setup, sorted by net PnL', () => {
+  const trades = [
+    gold(100, { setup: 'Breakout' }), gold(-50, { setup: 'Breakout' }),
+    gold(-30, { setup: 'Range fade' }), gold(10, { setup: '' }),
+  ];
+  const [b, none, range] = playbookStats(trades);
+  assert.equal(b.setup, 'Breakout'); assert.equal(b.trades, 2);
+  near(b.winRate, 50); near(b.netPnl, 50); near(b.profitFactor, 2);
+  near(b.expectancy, 25); near(b.avgR, 0.5); // R: +2, -1
+  assert.equal(none.setup, 'No setup');
+  assert.equal(range.setup, 'Range fade'); near(range.profitFactor, 0);
+});
+
+test('tag stats parse comma/space, dedupe, worst (costliest) first', () => {
+  const trades = [
+    gold(-80, { tags: 'news, FOMO news' }),
+    gold(120, { tags: 'a+ setup' }),
+    gold(-20, { tags: 'fomo' }),
+  ];
+  const tags = tagStats(trades);
+  assert.equal(tags[0].tag, 'fomo'); near(tags[0].pnl, -100); assert.equal(tags[0].trades, 2);
+  const news = tags.find((t) => t.tag === 'news');
+  assert.equal(news.trades, 1); near(news.pnl, -80);
+  assert.equal(tags[tags.length - 1].tag, 'setup'); near(tags[tags.length - 1].pnl, 120);
+});
+
+test('period summary: this week (Mon-Sun) and this month, best day', () => {
+  const trades = [
+    gold(100, { openTime: '2026-01-05T10:00', closeTime: '2026-01-05T11:00' }),
+    gold(50, { openTime: '2026-01-05T12:00', closeTime: '2026-01-05T13:00' }),
+    gold(-30, { openTime: '2026-01-07T10:00', closeTime: '2026-01-07T11:00' }),
+    gold(999, { openTime: '2025-12-31T10:00', closeTime: '2025-12-31T11:00' }), // last week/month
+    gold(200, { openTime: '2026-01-20T10:00', closeTime: '2026-01-20T11:00' }), // same month, later week
+  ];
+  const { week, month } = periodSummary(trades, new Date(2026, 0, 7)); // Wed 7 Jan 2026
+  assert.equal(week.start, '2026-01-05'); assert.equal(week.end, '2026-01-11');
+  near(week.pnl, 120); assert.equal(week.trades, 3); near(week.winRate, 200 / 3);
+  assert.deepEqual(week.bestDay, { date: '2026-01-05', pnl: 150 });
+  near(month.pnl, 320); assert.equal(month.trades, 4);
+  assert.deepEqual(month.bestDay, { date: '2026-01-20', pnl: 200 });
+});
+
+test('discipline score: full checklist + no violation, graceful without data', () => {
+  const full = { playbook: true, stopLoss: true, sized: true, calm: true, trigger: true };
+  const trades = [
+    gold(10, { checklist: full }),
+    gold(10, { checklist: full, ruleViolation: true }),
+    gold(10, { checklist: { ...full, calm: false } }),
+    gold(10), // legacy trade, no checklist data -> excluded
+  ];
+  const d = disciplineScore(trades);
+  assert.equal(d.total, 3); assert.equal(d.disciplined, 1);
+  assert.equal(d.fullChecklist, 2); assert.equal(d.violations, 1);
+  near(d.score, 100 / 3);
+  assert.equal(disciplineScore([gold(10)]).score, null);
+});
+
+test('guardrails: daily loss limit, max trades, monthly goal', () => {
+  const now = new Date(2026, 0, 7, 15, 0); // Wed 7 Jan 2026
+  const trades = [
+    gold(-120, { openTime: '2026-01-07T10:00', closeTime: '2026-01-07T11:00' }),
+    gold(-90, { openTime: '2026-01-07T12:00', closeTime: '2026-01-07T13:00' }),
+    gold(500, { openTime: '2026-01-06T10:00', closeTime: '2026-01-06T11:00' }),
+  ];
+  const g = guardrailStatus(trades,
+    { dailyLossLimit: 200, maxTradesPerDay: 2, monthlyGoal: 1000 }, now);
+  near(g.todayPnl, -210); assert.equal(g.tradesToday, 2);
+  assert.equal(g.lossLimitHit, true); assert.equal(g.tradesLimitHit, true);
+  assert.equal(g.anyHit, true); near(g.lossRemaining, -10);
+  near(g.monthPnl, 290); near(g.goalProgressPct, 29); near(g.goalRemaining, 710);
+  assert.equal(g.goalHit, false);
+  const off = guardrailStatus(trades, {}, now); // 0/missing = off
+  assert.equal(off.anyHit, false); assert.equal(off.goalProgressPct, null);
+});
+
+/* ---- CSV import ---- */
+
+test('MT4 statement CSV: mapping, duplicate Price columns, balance row skipped', () => {
+  const csv = [
+    'Ticket,Open Time,Type,Size,Item,Price,S/L,T/P,Close Time,Price,Commission,Taxes,Swap,Profit,Comment',
+    '123456,2026.01.05 10:30:00,buy,0.10,xauusd,2650.00,2645.00,2660.00,2026.01.05 12:00:00,2655.00,0.00,0.00,-1.20,50.00,breakout',
+    '123457,2026.01.06 09:15:00,sell,0.20,eurusd,1.09000,0.00000,0.00000,2026.01.06 11:00:00,1.09200,0.00,0.00,0.00,-40.00,',
+    '123458,2026.01.06 08:00:00,balance,0.00,,0.00,0.00,0.00,2026.01.06 08:00:00,0.00,0.00,0.00,0.00,1000.00,Deposit',
+  ].join('\n');
+  const trades = parseTradesCsv(csv);
+  assert.equal(trades.length, 2);
+  const [a, b] = trades;
+  assert.equal(a.symbol, 'XAUUSD'); assert.equal(a.direction, 'LONG');
+  assert.equal(a.market, 'Commodities'); assert.equal(a.status, 'CLOSED');
+  assert.equal(a.openTime, '2026-01-05T10:30'); assert.equal(a.closeTime, '2026-01-05T12:00');
+  near(a.lot, 0.1); near(a.entry, 2650); near(a.exit, 2655);
+  near(a.sl, 2645); near(a.tp, 2660); near(a.pnl, 50);
+  assert.equal(a.explanation, 'breakout');
+  assert.equal(b.direction, 'SHORT'); assert.equal(b.sl, null); assert.equal(b.tp, null);
+  near(b.pnl, -40);
+});
+
+test('MT5 statement CSV: Time/Position/Symbol/Volume, duplicate Time+Price', () => {
+  const csv = [
+    'Time,Position,Symbol,Type,Volume,Price,S/L,T/P,Time,Price,Commission,Swap,Profit',
+    '2026.01.05 10:30:00,98765,GBPUSD,sell,0.15,1.27000,1.27500,1.26000,2026.01.05 14:00:00,1.26500,0.00,0.00,75.00',
+  ].join('\n');
+  const [t] = parseTradesCsv(csv);
+  assert.equal(t.symbol, 'GBPUSD'); assert.equal(t.direction, 'SHORT');
+  assert.equal(t.openTime, '2026-01-05T10:30'); assert.equal(t.closeTime, '2026-01-05T14:00');
+  near(t.lot, 0.15); near(t.entry, 1.27); near(t.exit, 1.265); near(t.pnl, 75);
+});
+
+test('own DCT Trade Journal CSV still imports; MT time normalisation', () => {
+  const csv = [
+    'id,symbol,market,direction,status,openTime,closeTime,lot,entry,exit,sl,tp,pnl,setup,timeframe,emotion,rating,tags,explanation,doubts,mistakes,lessons',
+    '"x1","XAUUSD","Forex","LONG","CLOSED","2026-01-05T10:00","2026-01-05T12:00","0.1","2650","2655","2645","2660","50","Breakout","M15","Calm","4","a+","note","","",""',
+  ].join('\n');
+  const [t] = parseTradesCsv(csv);
+  assert.equal(t.symbol, 'XAUUSD'); assert.equal(t.direction, 'LONG');
+  near(t.pnl, 50); assert.equal(t.setup, 'Breakout');
+  assert.equal(normalizeMtTime('2026.01.05 10:30:00'), '2026-01-05T10:30');
+  assert.equal(normalizeMtTime('05.01.2026 09:05'), '2026-01-05T09:05');
+  assert.equal(normalizeMtTime(''), '');
 });

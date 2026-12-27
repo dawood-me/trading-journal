@@ -1,4 +1,4 @@
-name: Build TradePulse for Windows
+name: Build DCT Trade Journal for Windows
 
 on:
   push:
@@ -21,14 +21,16 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Build installer + portable exe
-        run: npm run build
+        # --publish never: electron-builder must not try to publish to GitHub
+        # itself (that needs GH_TOKEN and failed CI); the release step below
+        # attaches the exe files explicitly.
+        run: npx electron-builder --win --x64 --publish never
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: tradepulse-windows
+          name: dct-windows
           path: dist/*.exe
       - name: Attach to GitHub Release (tag builds only)
         if: startsWith(github.ref, 'refs/tags/')

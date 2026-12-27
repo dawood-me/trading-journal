@@ -2,6 +2,8 @@ import {
   INSTRUMENTS, num, lotSize, pnlCalc, riskReward, pipsCalc, compound,
   drawdownRecovery, marginEstimate, breakevenWinRate, expectancyR,
   tradeAutoPnl, tradeRR, computeStats, fmtMoney, fmtSigned, fmtLot,
+  CHECKLIST_ITEMS, plannedRisk, rMultiple, rDistribution, pnlByWeekday, pnlByHour,
+  playbookStats, tagStats, periodSummary, disciplineScore, guardrailStatus, parseTradesCsv,
 } from './calc.js';
 import { loadState, getState, saveState, replaceState, uid, todayKey } from './store.js';
 import { lineChart, barChart, donut } from './charts.js';
@@ -59,7 +61,7 @@ function tickClock() {
   $('#sw-today').textContent = `today ${fmtDur(total)}`;
 }
 function toggleStopwatch() {
-  if (!swRunning) { swRunning = true; swStart = Date.now(); $('#sw-btn').textContent = 'Pause'; }
+  if (!swRunning) { swRunning = true; swStart = Date.now(); $('#sw-btn').textContent = 'Pause'; $('#session-box')?.classList.add('running'); }
   else {
     swRunning = false;
     const elapsed = Math.floor((Date.now() - swStart) / 1000);
@@ -67,23 +69,61 @@ function toggleStopwatch() {
     S().sessions[todayKey()] = (S().sessions[todayKey()] || 0) + elapsed;
     saveState();
     $('#sw-btn').textContent = 'Start';
+    $('#session-box')?.classList.remove('running');
     toast(`Session saved — ${fmtDur(sessionSecondsToday())} focused today`, 'ok');
   }
   tickClock();
 }
 
 /* ---------------- shared bits ---------------- */
-function kpi(label, value, sub = '', cls = '') {
-  return `<div class="kpi"><div class="label">${label}</div><div class="value ${cls}">${value}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+const ICONS = {
+  chart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17.5 9 12l3.5 3L20 7.5"/><path d="M14.5 7.5H20V13"/></svg>',
+  journal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8.5 3v18"/><path d="M12 8h4.5M12 12h4.5"/></svg>',
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>',
+  bulb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21.5h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3Z"/></svg>',
+};
+const starSvg = (on) => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z"/></svg>`;
+const starRow = (rating) => `<span class="star-row">${[1, 2, 3, 4, 5].map((n) => starSvg(rating >= n)).join('')}</span>`;
+
+function sparkline(points) {
+  const pts = (points || []).filter((v) => Number.isFinite(v));
+  if (pts.length < 2) return '';
+  const w = 76, h = 26, pad = 2;
+  const min = Math.min(...pts, 0), max = Math.max(...pts, 0);
+  const span = max - min || 1;
+  const step = (w - pad * 2) / (pts.length - 1);
+  const coords = pts.map((v, i) =>
+    `${(pad + i * step).toFixed(1)},${(h - pad - ((v - min) / span) * (h - pad * 2)).toFixed(1)}`).join(' ');
+  const last = pts[pts.length - 1];
+  const cls = last > 0 ? 'pos' : last < 0 ? 'neg' : 'flat';
+  return `<svg class="spark ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${coords}"/></svg>`;
 }
-function emptyState(title, body, actions = '') {
-  return `<div class="card empty"><div class="big">↗</div><h3>${title}</h3><p>${body}</p><div class="actions">${actions}</div></div>`;
+
+/* opts: { delta: percent number (or preformatted string), spark: [numbers] } */
+function kpi(label, value, sub = '', cls = '', opts = {}) {
+  const { delta = null, spark = null } = opts || {};
+  let deltaHtml = '';
+  if (typeof delta === 'number' && Number.isFinite(delta)) {
+    const kind = delta > 0 ? 'pos' : delta < 0 ? 'neg' : 'flat';
+    const arrow = delta > 0 ? '▲' : delta < 0 ? '▼' : '■';
+    deltaHtml = `<span class="delta ${kind}">${arrow} ${delta > 0 ? '+' : ''}${delta.toFixed(1)}%</span>`;
+  } else if (delta) {
+    deltaHtml = `<span class="delta ${String(delta).trim().startsWith('-') ? 'neg' : 'pos'}">${esc(delta)}</span>`;
+  }
+  const sparkHtml = spark ? sparkline(spark) : '';
+  return `<div class="kpi${sparkHtml ? ' has-spark' : ''}">
+    <div class="kpi-top"><div class="label">${label}</div>${deltaHtml}</div>
+    <div class="value ${cls}">${value}</div>
+    ${sub ? `<div class="sub">${sub}</div>` : ''}${sparkHtml}</div>`;
+}
+function emptyState(title, body, actions = '', icon = 'chart') {
+  return `<div class="card empty"><div class="empty-ico">${ICONS[icon] || ICONS.chart}</div><h3>${title}</h3><p>${body}</p><div class="actions">${actions}</div></div>`;
 }
 function breakdownRows(map) {
   const entries = Object.entries(map).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   if (!entries.length) return '<p class="muted">No data yet.</p>';
   const max = Math.max(...entries.map(([, v]) => Math.abs(v)), 1);
-  return entries.map(([k, v]) => `<div class="bbar"><span>${esc(k)}</span>
+  return entries.map(([k, v]) => `<div class="bbar"><span class="bbar-label" title="${esc(k)}">${esc(k)}</span>
     <div class="track"><div class="fill ${v < 0 ? 'neg' : ''}" style="width:${(Math.abs(v) / max) * 100}%"></div></div>
     <span class="val ${v >= 0 ? 'pos' : 'neg'}">${signed(v)}</span></div>`).join('');
 }
@@ -100,11 +140,160 @@ function dailyPnl(trades, days = 14) {
   const map = groupPnl(trades, (t) => (t.closeTime || t.openTime || t.createdAt || '').slice(0, 10));
   return Object.entries(map).sort().slice(-days).map(([label, value]) => ({ label, value }));
 }
+function insightBanner(trades, s) {
+  let text;
+  if (!s.count) {
+    text = 'No closed trades yet — log your first trade and DCT Trade Journal will start spotting your patterns: strongest market, best mindset, streaks.';
+  } else {
+    const bestOf = (map) => Object.entries(map).sort((a, b) => b[1] - a[1])[0];
+    const market = bestOf(groupPnl(trades, (t) => t.market));
+    const emotion = bestOf(groupPnl(trades, (t) => t.emotion));
+    const bits = [];
+    if (market && market[1] > 0) bits.push(`<b>${esc(market[0])}</b> is your strongest market so far (<b class="pos">${signed(market[1])}</b>)`);
+    if (emotion && emotion[1] > 0 && emotion[0] !== '—') bits.push(`you trade best feeling <b>${esc(String(emotion[0]).toLowerCase())}</b> (<b class="pos">${signed(emotion[1])}</b>)`);
+    if (Math.abs(s.currentStreak) >= 2) {
+      bits.push(s.currentStreak > 0
+        ? `you are on a <b class="pos">${s.currentStreak}-win streak</b> — protect it, do not chase`
+        : `you are on a <b class="neg">${Math.abs(s.currentStreak)}-loss streak</b> — consider smaller size until it turns`);
+    } else {
+      bits.push(`win rate is <b>${s.winRate.toFixed(0)}%</b> across <b>${s.count}</b> closed trades, expectancy <b class="${s.expectancy >= 0 ? 'pos' : 'neg'}">${signed(s.expectancy)}</b> per trade`);
+    }
+    const joined = bits.join('; ');
+    text = (joined.startsWith('<') ? joined : joined.charAt(0).toUpperCase() + joined.slice(1)) + '.';
+  }
+  return `<div class="insight"><div class="insight-ico">${ICONS.bulb}</div>
+    <div><div class="insight-eyebrow">Insight</div><p>${text}</p></div></div>`;
+}
+
+/* Risk guardrail banner: red when a limit is hit, amber when close. */
+function guardrailBanner(trades) {
+  const g = guardrailStatus(trades, S().settings);
+  const lines = [];
+  let severity = '';
+  if (g.lossLimitHit) {
+    severity = 'hit';
+    lines.push(`<p><b>Daily loss limit hit — stop trading.</b> Today is <b class="neg">${signed(g.todayPnl)}</b> against your ${money(g.dailyLossLimit)} limit. Close the platform; tomorrow is a new day.</p>`);
+  } else if (g.dailyLossLimit > 0 && g.todayPnl < 0 && -g.todayPnl >= g.dailyLossLimit * 0.75) {
+    severity = 'warn';
+    lines.push(`<p><b>Approaching your daily loss limit.</b> Today is <b class="neg">${signed(g.todayPnl)}</b> of ${money(g.dailyLossLimit)} — only ${money(g.lossRemaining)} of room left.</p>`);
+  }
+  if (g.tradesLimitHit) {
+    severity = 'hit';
+    lines.push(`<p><b>Max trades reached today (${g.tradesToday}/${g.maxTradesPerDay}) — step away.</b> Overtrading is how good days turn red.</p>`);
+  } else if (g.maxTradesPerDay > 0 && g.tradesRemaining === 1) {
+    if (!severity) severity = 'warn';
+    lines.push(`<p><b>One trade left today</b> (${g.tradesToday}/${g.maxTradesPerDay} used) — make it an A+ setup or skip it.</p>`);
+  }
+  if (!lines.length) return '';
+  return `<div class="guardrail ${severity}">
+    <div class="guardrail-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19Z"/><path d="M12 10v4.5M12 17.5h.01"/></svg></div>
+    <div><div class="guardrail-eyebrow">Risk guardrail</div>${lines.join('')}</div></div>`;
+}
+
+function disciplineKpi(trades) {
+  const d = disciplineScore(trades);
+  return kpi('Discipline score',
+    d.score === null ? '—' : d.score.toFixed(0) + '%',
+    d.total ? `${d.disciplined}/${d.total} trades full checklist, no violation${d.violations ? ` · ${d.violations} violation(s)` : ''}`
+      : 'tick the pre-trade checklist to start',
+    d.score === null ? '' : d.score >= 80 ? 'pos' : d.score >= 50 ? 'amber' : 'neg');
+}
+
+function monthlyGoalCard(trades) {
+  const g = guardrailStatus(trades, S().settings);
+  if (!g.monthlyGoal) return '';
+  const pct = g.goalProgressPct;
+  const width = Math.max(0, Math.min(100, pct));
+  const cls = g.goalHit ? 'done' : g.monthPnl < 0 ? 'behind' : '';
+  return `<div class="kpi">
+    <div class="kpi-top"><div class="label">Monthly goal</div>
+      <span class="delta ${pct >= 0 ? 'pos' : 'neg'}">${pct >= 0 ? '+' : ''}${pct.toFixed(0)}%</span></div>
+    <div class="value ${g.monthPnl >= 0 ? 'pos' : 'neg'}">${signed(g.monthPnl)}</div>
+    <div class="sub">${g.goalHit ? `goal of ${money(g.monthlyGoal)} reached — protect it`
+      : `${money(g.goalRemaining)} to go of ${money(g.monthlyGoal)} this month`}</div>
+    <div class="goal-track"><div class="goal-fill ${cls}" style="width:${width}%"></div></div>
+  </div>`;
+}
+
+/* Ordered signed bars (weekday/hour/R buckets keep their natural order). */
+function orderedBars(entries) {
+  const max = Math.max(...entries.map((e) => Math.abs(e.value)), 1);
+  return entries.map((e) => `<div class="bbar"><span class="bbar-label" title="${esc(e.label)}">${esc(e.label)}</span>
+    <div class="track"><div class="fill ${e.value < 0 ? 'neg' : 'pos-fill'}" style="width:${(Math.abs(e.value) / max) * 100}%"></div></div>
+    <span class="val ${e.value >= 0 ? 'pos' : 'neg'}">${e.display}</span></div>`).join('');
+}
+
+function screenshotGallery(trades) {
+  const shots = trades.filter((t) => t.screenshot)
+    .sort((a, b) => String(b.openTime || b.createdAt).localeCompare(String(a.openTime || a.createdAt)));
+  if (!shots.length) return '';
+  return `<div class="section-head"><h2>Chart gallery</h2><span class="muted">${shots.length} screenshot(s) · click to open the trade</span></div>
+  <div class="card"><div class="gallery">
+    ${shots.map((t) => {
+      const pnl = num(t.pnl);
+      return `<button type="button" class="gallery-item" data-trade="${t.id}">
+        <img src="${t.screenshot}" alt="Chart for ${esc(t.symbol)}" loading="lazy" />
+        <span class="gallery-cap"><span><span class="sym">${esc(t.symbol)}</span>
+          <span class="when">${esc((t.openTime || t.createdAt || '').slice(0, 10))}</span></span>
+          ${pnl === null ? '<span class="pnl-pill flat">—</span>'
+            : `<span class="pnl-pill ${pnl > 0 ? 'win' : pnl < 0 ? 'loss' : 'flat'}">${signed(pnl)}</span>`}
+        </span></button>`;
+    }).join('')}
+  </div></div>`;
+}
+
+/* Current-month P&L calendar heatmap (Mon-Sun). Pure function of trades. */
+function calendarHeatmap(trades, refDate = new Date()) {
+  const year = refDate.getFullYear(), month = refDate.getMonth();
+  const byDay = {};
+  for (const t of trades) {
+    if (t.status === 'OPEN' || num(t.pnl) === null) continue;
+    const key = (t.closeTime || t.openTime || t.createdAt || '').slice(0, 10);
+    const [y, m] = key.split('-').map(Number);
+    if (y !== year || m !== month + 1) continue;
+    const day = Number(key.slice(8, 10));
+    if (!byDay[day]) byDay[day] = { pnl: 0, n: 0 };
+    byDay[day].pnl += num(t.pnl); byDay[day].n += 1;
+  }
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDow = (new Date(year, month, 1).getDay() + 6) % 7; // Mon = 0
+  const maxAbs = Math.max(0, ...Object.values(byDay).map((d) => Math.abs(d.pnl)));
+  const monthName = refDate.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const monthTotal = Object.values(byDay).reduce((a, d) => a + d.pnl, 0);
+  const compact = (v) => `${v > 0 ? '+' : v < 0 ? '-' : ''}${cur()}${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) cells.push('<div class="cal-cell blank"></div>');
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = byDay[day];
+    let cls = '';
+    if (d && d.pnl !== 0 && maxAbs > 0) {
+      const strong = Math.abs(d.pnl) >= maxAbs * 0.5;
+      cls = d.pnl > 0 ? (strong ? 'win-strong' : 'win') : (strong ? 'loss-strong' : 'loss');
+    }
+    cells.push(`<div class="cal-cell ${cls}${day === refDate.getDate() ? ' today' : ''}"${d ? ` title="${day} ${monthName}: ${signed(d.pnl)} · ${d.n} trade(s)"` : ''}>
+      <span class="cal-date">${day}</span>
+      ${d ? `<span class="cal-pnl">${compact(d.pnl)}</span><span class="cal-trades">${d.n} trade${d.n === 1 ? '' : 's'}</span>` : ''}
+    </div>`);
+  }
+  return `<div class="card">
+    <div class="cal-head"><h3>P&amp;L calendar</h3><span class="muted">${monthName}</span>
+      <span class="cal-month-total">Month <b class="${monthTotal >= 0 ? 'pos' : 'neg'}">${signed(monthTotal)}</b></span></div>
+    <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="cal-dow">${d}</div>`).join('')}${cells.join('')}</div>
+    <div class="cal-legend">
+      <span class="sw sw-win"><i></i>Profit day</span>
+      <span class="sw sw-loss"><i></i>Loss day</span>
+      <span class="sw sw-flat"><i></i>No trades</span>
+      <span>Deeper colour = bigger day · ring = today</span>
+    </div>
+  </div>`;
+}
+
 function renderSideStats() {
   const s = computeStats(S().trades);
   const today = S().trades.filter((t) => (t.closeTime || t.openTime || '').slice(0, 10) === todayKey() && num(t.pnl) !== null);
   const todayPnl = today.reduce((a, t) => a + num(t.pnl), 0);
   $('#side-stats').innerHTML = `
+    <div class="side-stats-head">Overview</div>
     <div class="row"><span class="muted">Total PnL</span><b class="${s.totalPnl >= 0 ? 'pos' : 'neg'}">${signed(s.totalPnl)}</b></div>
     <div class="row"><span class="muted">Today</span><b class="${todayPnl >= 0 ? 'pos' : 'neg'}">${signed(todayPnl)}</b></div>
     <div class="row"><span class="muted">Win rate</span><b>${s.count ? s.winRate.toFixed(0) + '%' : '—'}</b></div>
@@ -120,6 +309,7 @@ function viewDashboard() {
   const name = S().settings.traderName || 'Trader';
   return `
   <div class="hero">
+    <div class="hero-eyebrow">DCT Trade Journal · by DevServices</div>
     <h2>Trade. Journal. <span class="outline">Improve.</span></h2>
     <p>Assalam-o-Alaikum ${esc(name)} — plan the trade, size the position, log the result, review the lesson. Discipline compounds.</p>
     <div class="actions">
@@ -128,9 +318,13 @@ function viewDashboard() {
       <button class="btn" data-go="review">Daily review</button>
     </div>
   </div>
+  ${guardrailBanner(trades)}
+  ${insightBanner(trades, s)}
   <div class="grid kpis">
     ${kpi('Account balance', money(balance), `started ${money(S().settings.startingBalance)}`)}
-    ${kpi('Total PnL', signed(s.totalPnl), `${s.count} closed trades`, s.totalPnl >= 0 ? 'pos' : 'neg')}
+    ${monthlyGoalCard(trades)}
+    ${disciplineKpi(trades)}
+    ${kpi('Total PnL', signed(s.totalPnl), `${s.count} closed trades`, s.totalPnl >= 0 ? 'pos' : 'neg', { delta: S().settings.startingBalance > 0 ? (s.totalPnl / S().settings.startingBalance) * 100 : null, spark: [0, ...s.curve.map((p) => p.equity)] })}
     ${kpi('Win rate', s.count ? s.winRate.toFixed(1) + '%' : '—', `${s.wins}W · ${s.losses}L`)}
     ${kpi('Profit factor', s.count ? (s.profitFactor === Infinity ? '∞' : s.profitFactor.toFixed(2)) : '—', `expectancy ${signed(s.expectancy)}/trade`)}
     ${kpi('Current streak', s.currentStreak ? `${Math.abs(s.currentStreak)} ${s.currentStreak > 0 ? 'wins' : 'losses'}` : '—', `best ${s.bestWinStreak}W · worst ${s.bestLossStreak}L`, s.currentStreak > 0 ? 'pos' : s.currentStreak < 0 ? 'neg' : '')}
@@ -141,28 +335,33 @@ function viewDashboard() {
     <div class="card"><h3>Win / loss</h3><canvas class="donut" id="dash-donut"></canvas>
       <p class="muted" style="text-align:center;font-size:13px">Avg win <b class="pos">${signed(s.avgWin)}</b> · Avg loss <b class="neg">${signed(s.avgLoss)}</b></p></div>
   </div>
+  <div style="margin-top:16px">${calendarHeatmap(trades)}</div>
   <div class="section-head"><h2>Recent trades</h2><div class="spacer"></div>
     <button class="btn btn-small" data-go="journal">View journal</button></div>
-  ${recent.length ? `<div class="card" style="padding:6px 14px">${tradesTable(recent)}</div>`
+  ${recent.length ? `<div class="card table-card">${tradesTable(recent)}</div>`
     : emptyState('No trades logged yet', 'Log your first trade, or explore with sample data you can delete anytime.',
       `<button class="btn btn-gradient" data-go="journal" data-new="1">Log first trade</button>
        <button class="btn" id="load-sample">Load sample data</button>`)}`;
 }
 
 function tradesTable(trades) {
-  return `<div style="overflow-x:auto"><table><thead><tr>
-    <th>Date</th><th>Symbol</th><th>Dir</th><th class="hide-m">Market</th><th>Lot</th>
+  return `<div class="table-wrap"><table><thead><tr>
+    <th>Date</th><th>Symbol</th><th>Dir</th><th>Lot</th>
     <th class="hide-m">Entry → Exit</th><th>R:R</th><th>PnL</th><th>Status</th></tr></thead><tbody>
     ${trades.map((t) => {
       const rr = tradeRR(t);
+      const pnl = num(t.pnl);
+      const initials = String(t.symbol || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
       return `<tr class="clickable" data-trade="${t.id}">
-      <td>${esc((t.openTime || t.createdAt || '').slice(0, 10))}</td>
-      <td><b>${esc(t.symbol)}</b></td>
+      <td class="muted">${esc((t.openTime || t.createdAt || '').slice(0, 10))}</td>
+      <td><div class="sym-cell"><span class="sym-avatar">${esc(initials)}</span>
+        <span><span class="sym-name">${esc(t.symbol)}</span><br/><span class="sym-sub">${esc(t.market)}</span></span></div></td>
       <td><span class="badge ${t.direction === 'SHORT' ? 'short' : 'long'}">${esc(t.direction)}</span></td>
-      <td class="hide-m">${esc(t.market)}</td><td>${esc(t.lot ?? '—')}</td>
+      <td>${esc(t.lot ?? '—')}</td>
       <td class="hide-m mono">${esc(t.entry ?? '—')} → ${esc(t.exit ?? '—')}</td>
       <td>${rr ? '1:' + rr.toFixed(2) : '—'}</td>
-      <td class="${num(t.pnl) >= 0 ? 'pos' : 'neg'}"><b>${t.pnl === '' || t.pnl == null ? '—' : signed(num(t.pnl))}</b></td>
+      <td>${pnl === null ? '<span class="pnl-pill flat">—</span>'
+        : `<span class="pnl-pill ${pnl > 0 ? 'win' : pnl < 0 ? 'loss' : 'flat'}">${signed(pnl)}</span>`}</td>
       <td><span class="badge ${t.status === 'OPEN' ? 'open' : 'closed'}">${esc(t.status)}</span></td></tr>`;
     }).join('')}
   </tbody></table></div>`;
@@ -199,20 +398,26 @@ function viewJournal() {
   </div>
   <div class="journal-layout">
     <div>
-      ${list.length ? `<div class="card" style="padding:6px 14px">${tradesTable(list)}</div>
+      ${list.length ? `<div class="card table-card">${tradesTable(list)}</div>
         <p class="muted" style="margin-top:10px;font-size:13px">${list.length} trade(s) · click a row for detail</p>`
       : emptyState(S().trades.length ? 'No trades match your filters' : 'Your journal is empty',
           S().trades.length ? 'Try widening the search or clearing filters.' : 'Log your first trade — future you will thank present you.',
           S().trades.length ? '<button class="btn" id="clear-filters">Clear filters</button>'
-            : '<button class="btn btn-gradient" id="new-trade-2">Log first trade</button> <button class="btn" id="load-sample">Load sample data</button>')}
+            : '<button class="btn btn-gradient" id="new-trade-2">Log first trade</button> <button class="btn" id="load-sample">Load sample data</button>',
+          S().trades.length ? 'search' : 'journal')}
       <div id="form-slot" style="margin-top:18px"></div>
     </div>
-    <div id="detail-slot">${sel ? tradeDetail(sel) : `<div class="card empty"><div class="big">▤</div><h3>No trade selected</h3><p>Select a trade to see its full story — plan, psychology and lessons.</p></div>`}</div>
+    <div id="detail-slot">${sel ? tradeDetail(sel) : `<div class="card empty"><div class="empty-ico">${ICONS.journal}</div><h3>No trade selected</h3><p>Select a trade to see its full story — plan, psychology and lessons.</p></div>`}</div>
   </div>`;
 }
 
 function tradeDetail(t) {
   const rr = tradeRR(t);
+  const risk = plannedRisk(t);
+  const rMult = rMultiple(t);
+  const hasChecklist = t.checklist && typeof t.checklist === 'object'
+    && CHECKLIST_ITEMS.some(([k]) => typeof t.checklist[k] === 'boolean');
+  const checkedCount = hasChecklist ? CHECKLIST_ITEMS.filter(([k]) => t.checklist[k]).length : 0;
   const row = (k, v) => `<div class="row"><span class="k">${k}</span><span>${v}</span></div>`;
   const note = (title, v) => v ? `<div class="note-block"><h4>${title}</h4><p>${esc(v)}</p></div>` : '';
   return `<div class="card">
@@ -220,6 +425,7 @@ function tradeDetail(t) {
       <h3 style="margin:0;font-size:19px">${esc(t.symbol)}</h3>
       <span class="badge ${t.direction === 'SHORT' ? 'short' : 'long'}">${esc(t.direction)}</span>
       <span class="badge ${t.status === 'OPEN' ? 'open' : 'closed'}">${esc(t.status)}</span>
+      ${t.ruleViolation ? '<span class="badge violation">Rule violation</span>' : ''}
       <span style="margin-left:auto" class="${num(t.pnl) >= 0 ? 'pos' : 'neg'}"><b style="font-size:19px">${t.pnl === '' || t.pnl == null ? '—' : signed(num(t.pnl))}</b></span>
     </div>
     <div class="detail-rows" style="margin-top:12px">
@@ -230,10 +436,17 @@ function tradeDetail(t) {
       ${row('Entry / Exit', `<span class="mono">${esc(t.entry ?? '—')} / ${esc(t.exit ?? '—')}</span>`)}
       ${row('SL / TP', `<span class="mono">${esc(t.sl ?? '—')} / ${esc(t.tp ?? '—')}</span>`)}
       ${row('Planned R:R', rr ? '1 : ' + rr.toFixed(2) : '—')}
+      ${row('Planned risk', risk === null ? '—' : money(risk))}
+      ${row('Result (R)', rMult === null ? '—' : `<span class="${rMult >= 0 ? 'pos' : 'neg'}"><b>${rMult >= 0 ? '+' : ''}${rMult.toFixed(2)}R</b></span>`)}
       ${row('Emotion', esc(t.emotion || '—'))}
-      ${row('Execution rating', t.rating ? '★'.repeat(t.rating) + '☆'.repeat(5 - t.rating) : '—')}
+      ${row('Execution rating', t.rating ? starRow(t.rating) : '—')}
       ${row('Tags', esc(t.tags || '—'))}
     </div>
+    ${hasChecklist ? `<div class="note-block"><h4>Pre-trade checklist · ${checkedCount}/${CHECKLIST_ITEMS.length}</h4>
+      <div class="check-summary">${CHECKLIST_ITEMS.map(([key, label]) =>
+        `<div class="row ${t.checklist[key] ? 'done' : 'missed'}"><span class="tick">${t.checklist[key] ? '✓' : '✗'}</span>${label}</div>`).join('')}
+      </div></div>`
+      : `<div class="note-block"><h4>Pre-trade checklist</h4><p class="muted">Not recorded for this trade.</p></div>`}
     ${note('Explanation', t.explanation)}${note('Doubts', t.doubts)}
     ${note('Mistakes', t.mistakes)}${note('Lessons', t.lessons)}
     ${t.screenshot ? `<img class="screenshot" src="${t.screenshot}" alt="Chart screenshot" />` : ''}
@@ -249,6 +462,8 @@ const blankTrade = () => ({
   openTime: new Date().toISOString().slice(0, 16), closeTime: '', lot: '', entry: '', exit: '',
   sl: '', tp: '', pnl: '', pnlManual: false, setup: '', timeframe: 'M15', emotion: 'Calm',
   rating: 0, explanation: '', doubts: '', mistakes: '', lessons: '', tags: '', screenshot: '',
+  checklist: Object.fromEntries(CHECKLIST_ITEMS.map(([k]) => [k, false])),
+  ruleViolation: false,
   createdAt: new Date().toISOString(),
 });
 
@@ -279,7 +494,15 @@ function tradeForm(t) {
       ${field('Timeframe', `<select id="t-tf">${TIMEFRAMES.map((x) => `<option ${t.timeframe === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`)}
       ${field('Emotion', `<select id="t-emotion">${EMOTIONS.map((x) => `<option ${t.emotion === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`)}
       ${field('Execution rating', `<div class="stars" id="t-stars">${[1, 2, 3, 4, 5].map((n) =>
-        `<button type="button" data-n="${n}" class="${t.rating >= n ? 'on' : ''}">★</button>`).join('')}</div>`)}
+        `<button type="button" data-n="${n}" class="${t.rating >= n ? 'on' : ''}" aria-label="${n} star${n === 1 ? '' : 's'}">${starSvg(t.rating >= n)}</button>`).join('')}</div>`)}
+      <div class="field wide"><label>Pre-trade checklist — be honest, this is your discipline score</label>
+        <div class="checklist">
+          ${CHECKLIST_ITEMS.map(([key, label]) => `<label class="check-item">
+            <input type="checkbox" data-check="${key}" ${t.checklist?.[key] ? 'checked' : ''} />${label}</label>`).join('')}
+          <label class="check-item violation">
+            <input type="checkbox" id="t-violation" ${t.ruleViolation ? 'checked' : ''} />I broke my rules on this trade</label>
+        </div>
+      </div>
       <div class="field wide"><label>Live check</label><div id="t-live" class="muted" style="padding:6px 0">Enter entry, exit and lot to preview PnL and R:R.</div></div>
       ${field('Explanation — why this trade?', `<textarea id="t-explanation" placeholder="Bias, confluence, plan…">${esc(t.explanation)}</textarea>`)}
       ${field('Doubts', `<textarea id="t-doubts" placeholder="What felt uncertain?">${esc(t.doubts)}</textarea>`)}
@@ -316,6 +539,9 @@ function readForm(base) {
     explanation: $('#t-explanation').value, doubts: $('#t-doubts').value,
     mistakes: $('#t-mistakes').value, lessons: $('#t-lessons').value,
     tags: $('#t-tags').value.trim(),
+    checklist: Object.fromEntries(CHECKLIST_ITEMS.map(([key]) =>
+      [key, $(`[data-check="${key}"]`)?.checked ?? false])),
+    ruleViolation: $('#t-violation')?.checked ?? false,
     screenshot: formDraft?.screenshot ?? base.screenshot ?? '',
   };
 }
@@ -346,10 +572,20 @@ function wireTradeForm() {
   const liveCheck = () => {
     const t = readForm(formDraft);
     const auto = tradeAutoPnl(t), rr = tradeRR(t);
+    const risk = plannedRisk(t);
+    const balance = S().settings.startingBalance + computeStats(S().trades).totalPnl;
+    const riskPct = risk !== null && balance > 0 ? (risk / balance) * 100 : null;
+    const maxRiskPct = num(S().settings.maxRiskPctPerTrade) || 0;
     $('#t-live').innerHTML =
       `Auto PnL: <b class="${auto >= 0 ? 'pos' : 'neg'}">${auto === null ? '— (unknown instrument or missing prices)' : signed(auto)}</b>` +
       ` &nbsp;·&nbsp; Planned R:R: <b>${rr ? '1 : ' + rr.toFixed(2) : '—'}</b>` +
-      (rr ? ` &nbsp;·&nbsp; Breakeven win rate: <b>${breakevenWinRate(rr).toFixed(1)}%</b>` : '');
+      (rr ? ` &nbsp;·&nbsp; Breakeven win rate: <b>${breakevenWinRate(rr).toFixed(1)}%</b>` : '') +
+      (risk !== null
+        ? ` &nbsp;·&nbsp; Planned risk: <b>${money(risk)}</b>${riskPct !== null ? ` (${riskPct.toFixed(2)}% of balance)` : ''}`
+        : '') +
+      (riskPct !== null && maxRiskPct > 0 && riskPct > maxRiskPct
+        ? `<span class="risk-warn">Planned risk ${riskPct.toFixed(2)}% exceeds your ${maxRiskPct}% max per trade — reduce lot size or tighten the stop.</span>`
+        : '');
   };
   form.addEventListener('input', liveCheck);
   liveCheck();
@@ -362,7 +598,7 @@ function wireTradeForm() {
     e.preventDefault();
     const t = readForm(formDraft);
     let ok = true;
-    const setErr = (id, msg) => { const el = $(id); if (el) el.textContent = msg; if (msg) ok = false; };
+    const setErr = (id, msg) => { const el = $(id); if (el) { el.textContent = msg; el.closest('.field')?.classList.toggle('invalid', !!msg); } if (msg) ok = false; };
     setErr('#e-symbol', t.symbol ? '' : 'Symbol is required');
     setErr('#e-lot', t.lot === null || t.lot > 0 ? '' : 'Lot must be > 0');
     if (!ok) { toast('Fix the highlighted fields', 'err'); return; }
@@ -603,6 +839,70 @@ function calcLot() {
 }
 
 /* ---------------- Analytics ---------------- */
+function periodCards(trades) {
+  const { week, month } = periodSummary(trades);
+  const card = (title, p) => `<div class="card period-card">
+    <h3>${title} <span class="muted">${p.start} → ${p.end}</span></h3>
+    <div class="period-pnl ${p.pnl >= 0 ? 'pos' : 'neg'}">${signed(p.pnl)}</div>
+    <div class="period-meta">
+      <span><b>${p.trades}</b> trades</span>
+      <span><b>${p.trades ? p.winRate.toFixed(0) + '%' : '—'}</b> win rate</span>
+      <span>Best day <b class="${p.bestDay && p.bestDay.pnl >= 0 ? 'pos' : 'neg'}">${p.bestDay ? `${signed(p.bestDay.pnl)} · ${p.bestDay.date.slice(5)}` : '—'}</b></span>
+    </div></div>`;
+  return `<div class="period-grid" style="margin-top:16px">
+    ${card('This week', week)}${card('This month', month)}</div>`;
+}
+
+function analyticsDepth(trades) {
+  const rd = rDistribution(trades);
+  const weekday = pnlByWeekday(trades);
+  const hours = pnlByHour(trades).filter((h) => h.trades > 0);
+  const playbook = playbookStats(trades);
+  const tags = tagStats(trades);
+  const pf = (v) => (v === Infinity ? '∞' : v.toFixed(2));
+  return `
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:18px">
+    <div class="card"><h3>R-multiple distribution <span class="muted">PnL ÷ planned risk</span></h3>
+      ${rd.counted ? orderedBars(rd.buckets.map((b) => ({
+        label: b.label, value: b.count,
+        display: `${b.count} · ${((b.count / rd.counted) * 100).toFixed(0)}%`,
+      }))) : '<p class="muted">No trades with computable planned risk yet — log entry, stop loss and lot on a known instrument.</p>'}
+      <p class="table-note">Avg <b class="${rd.avgR >= 0 ? 'pos' : 'neg'}">${rd.avgR === null ? '—' : (rd.avgR >= 0 ? '+' : '') + rd.avgR.toFixed(2) + 'R'}</b> over ${rd.counted} trade(s)${rd.skipped ? ` · ${rd.skipped} skipped (no SL, lot or known instrument)` : ''}.</p>
+    </div>
+    <div class="card"><h3>PnL by day of week</h3>
+      ${orderedBars(weekday.map((d) => ({ label: d.label, value: d.pnl, display: signed(d.pnl) })))}
+      <p class="table-note">${weekday.map((d) => `${d.label} ${d.trades}`).join(' · ')} trades</p>
+    </div>
+    <div class="card"><h3>PnL by hour <span class="muted">open time</span></h3>
+      ${hours.length ? orderedBars(hours.map((h) => ({ label: h.label, value: h.pnl, display: signed(h.pnl) })))
+        : '<p class="muted">No timed trades yet.</p>'}
+      <p class="table-note">${hours.map((h) => `${h.label} ${h.trades}`).join(' · ')}${hours.length ? ' trades' : ''}</p>
+    </div>
+  </div>
+  <div class="section-head"><h2>Playbook</h2><span class="muted">which setups actually pay</span></div>
+  <div class="card table-card"><div class="table-wrap"><table><thead><tr>
+    <th>Setup</th><th>Trades</th><th>Win %</th><th>Net PnL</th><th>Profit factor</th>
+    <th>Expectancy</th><th>Avg R</th></tr></thead><tbody>
+    ${playbook.map((p) => `<tr>
+      <td><b>${esc(p.setup)}</b>${p.trades < 10 ? ' <span class="small-flag">small sample</span>' : ''}</td>
+      <td>${p.trades}</td><td>${p.winRate.toFixed(0)}%</td>
+      <td><span class="pnl-pill ${p.netPnl > 0 ? 'win' : p.netPnl < 0 ? 'loss' : 'flat'}">${signed(p.netPnl)}</span></td>
+      <td>${pf(p.profitFactor)}</td>
+      <td class="${p.expectancy >= 0 ? 'pos' : 'neg'}">${signed(p.expectancy)}</td>
+      <td>${p.avgR === null ? '—' : `<span class="${p.avgR >= 0 ? 'pos' : 'neg'}">${p.avgR >= 0 ? '+' : ''}${p.avgR.toFixed(2)}R</span>`}</td>
+    </tr>`).join('')}
+  </tbody></table></div>
+  <p class="table-note">Setups under 10 trades are unproven — one lucky winner can fake an edge. Judge a setup after 20–30 trades.</p></div>
+  <div class="section-head"><h2>Tags</h2><span class="muted">worst first — what your tags cost you</span></div>
+  <div class="card table-card">${tags.length ? `<div class="table-wrap"><table><thead><tr>
+    <th>Tag</th><th>Trades</th><th>Win %</th><th>Net PnL</th></tr></thead><tbody>
+    ${tags.map((t) => `<tr><td><b>${esc(t.tag)}</b></td><td>${t.trades}</td>
+      <td>${t.winRate.toFixed(0)}%</td>
+      <td><span class="pnl-pill ${t.pnl > 0 ? 'win' : t.pnl < 0 ? 'loss' : 'flat'}">${signed(t.pnl)}</span></td></tr>`).join('')}
+  </tbody></table></div>`
+    : '<p class="muted" style="padding:14px 4px">No tags yet — tag trades (news, fomo, a+ setup) and this table shows what each habit costs or earns.</p>'}</div>`;
+}
+
 function viewAnalytics() {
   const trades = S().trades;
   const s = computeStats(trades);
@@ -610,7 +910,7 @@ function viewAnalytics() {
     '<button class="btn btn-gradient" data-go="journal" data-new="1">Log a trade</button> <button class="btn" id="load-sample">Load sample data</button>');
   return `
   <div class="grid kpis">
-    ${kpi('Total PnL', signed(s.totalPnl), `${s.count} closed`, s.totalPnl >= 0 ? 'pos' : 'neg')}
+    ${kpi('Total PnL', signed(s.totalPnl), `${s.count} closed`, s.totalPnl >= 0 ? 'pos' : 'neg', { delta: S().settings.startingBalance > 0 ? (s.totalPnl / S().settings.startingBalance) * 100 : null, spark: [0, ...s.curve.map((p) => p.equity)] })}
     ${kpi('Win rate', s.winRate.toFixed(1) + '%', `${s.wins}W · ${s.losses}L`)}
     ${kpi('Avg win', signed(s.avgWin), '', 'pos')}
     ${kpi('Avg loss', signed(s.avgLoss), '', 'neg')}
@@ -618,8 +918,11 @@ function viewAnalytics() {
     ${kpi('Worst trade', signed(s.worst), '', 'neg')}
     ${kpi('Profit factor', s.profitFactor === Infinity ? '∞' : s.profitFactor.toFixed(2), 'gross win ÷ gross loss')}
     ${kpi('Expectancy', signed(s.expectancy), 'per trade')}
+    ${disciplineKpi(trades)}
   </div>
-  <div class="card" style="margin-top:18px"><h3>Equity curve</h3><canvas class="chart" id="an-curve"></canvas></div>
+  ${periodCards(trades)}
+  <div class="card" style="margin-top:16px"><h3>Equity curve</h3><canvas class="chart" id="an-curve"></canvas></div>
+  <div style="margin-top:16px">${calendarHeatmap(trades)}</div>
   <div class="two-col" style="margin-top:18px">
     <div class="card"><h3>Daily PnL <span class="muted">last 14 trading days</span></h3><canvas class="chart" id="an-daily"></canvas></div>
     <div class="card"><h3>Win / loss</h3><canvas class="donut" id="an-donut"></canvas>
@@ -631,9 +934,11 @@ function viewAnalytics() {
     <div class="card"><h3>PnL by emotion</h3>${breakdownRows(groupPnl(trades, (t) => t.emotion))}</div>
     <div class="card"><h3>PnL by setup</h3>${breakdownRows(groupPnl(trades, (t) => t.setup || 'No setup'))}</div>
   </div>
+  ${analyticsDepth(trades)}
   <div class="section-head"><h2>All closed trades</h2></div>
-  <div class="card" style="padding:6px 14px">${tradesTable([...trades].filter((t) => t.status !== 'OPEN')
-    .sort((a, b) => String(b.openTime || b.createdAt).localeCompare(String(a.openTime || a.createdAt))))}</div>`;
+  <div class="card table-card">${tradesTable([...trades].filter((t) => t.status !== 'OPEN')
+    .sort((a, b) => String(b.openTime || b.createdAt).localeCompare(String(a.openTime || a.createdAt))))}</div>
+  ${screenshotGallery(trades)}`;
 }
 
 /* ---------------- Daily review ---------------- */
@@ -682,25 +987,34 @@ function viewSettings() {
         ${field('Default risk %', inp('s-risk', st.defaultRiskPct, 'type="number" step="any"'))}
         ${field('Default leverage (1:x)', inp('s-lev', st.leverage, 'type="number" step="any"'))}
       </div>
+      <h3 style="margin-top:22px">Risk guardrails <span class="muted">0 = off</span></h3>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr">
+        ${field(`Daily loss limit (${cur()})`, inp('s-daily-loss', st.dailyLossLimit ?? 0, 'type="number" step="any" min="0"'))}
+        ${field('Max trades per day', inp('s-max-trades', st.maxTradesPerDay ?? 0, 'type="number" step="1" min="0"'))}
+        ${field('Max risk % per trade (warn)', inp('s-max-risk', st.maxRiskPctPerTrade ?? 0, 'type="number" step="any" min="0"'))}
+        ${field(`Monthly goal (${cur()})`, inp('s-monthly-goal', st.monthlyGoal ?? 0, 'type="number" step="any" min="0"'))}
+      </div>
+      <p class="muted" style="font-size:13px;margin-top:12px">Hit the daily loss limit or trade cap and the dashboard tells you to stop. The monthly goal shows as a progress bar on the dashboard.</p>
       <button class="btn btn-gradient" type="submit" style="margin-top:18px">Save settings</button>
     </form>
     <div class="card"><h3>Your data</h3>
       <p class="muted" style="font-size:14px;margin-bottom:16px">Everything is stored locally${window.journalBridge ? ' in your app data folder' : ' in this browser'} — no account, no cloud. Back up regularly.</p>
       <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn" id="export-json">⬇ Export backup (JSON)</button>
-        <button class="btn" id="import-json">⬆ Restore backup (JSON)</button>
-        <button class="btn" id="export-csv">⬇ Export trades (CSV)</button>
-        <button class="btn" id="import-csv">⬆ Import trades (CSV)</button>
+        <button class="btn" id="export-json">Export backup (JSON)</button>
+        <button class="btn" id="import-json">Restore backup (JSON)</button>
+        <button class="btn" id="export-csv">Export trades (CSV)</button>
+        <button class="btn" id="import-csv">Import trades (CSV / MT4 / MT5)</button>
         <button class="btn" id="load-sample">Load sample data</button>
         <button class="btn btn-danger" id="wipe">Delete all data</button>
       </div>
-      <p class="muted" style="font-size:13px;margin-top:16px">${S().trades.length} trade(s) · ${Object.keys(S().reviews).length} review(s) stored</p>
+      <p class="muted" style="font-size:13px;margin-top:16px">CSV import accepts a DCT Trade Journal export or an MT4/MT5 statement CSV (Ticket, Open Time, Type, Size, Item/Symbol, Price, S/L, T/P, Close Time, Profit) — balance rows are skipped automatically.</p>
+      <p class="muted" style="font-size:13px;margin-top:10px">${S().trades.length} trade(s) · ${Object.keys(S().reviews).length} review(s) stored</p>
     </div>
-    <div class="card"><h3>About TradePulse</h3>
+    <div class="card"><h3>About DCT Trade Journal</h3>
       <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">
-        <img src="assets/icon.png" alt="TradePulse icon" style="width:56px;height:56px;border-radius:14px" />
-        <div><div style="font-weight:800;font-size:18px">TradePulse <span class="muted" style="font-weight:600;font-size:14px">v1.0.1</span></div>
-        <div class="muted" style="font-size:13px">Trading Journal by DevServices · Dawood Tariq</div></div>
+        <img src="assets/icon.png" alt="DCT Trade Journal icon" style="width:56px;height:56px;border-radius:14px" />
+        <div><div style="font-weight:800;font-size:18px">DCT Trade Journal <span class="muted" style="font-weight:600;font-size:14px">v1.1.0</span></div>
+        <div class="muted" style="font-size:13px">by DevServices · Dawood Tariq</div></div>
       </div>
       <p class="muted" style="font-size:13px">Plan the trade. Size the position. Log the result. Review the lesson.</p>
     </div>
@@ -728,26 +1042,16 @@ function toCsv(trades) {
   const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   return [CSV_COLS.join(','), ...trades.map((t) => CSV_COLS.map((c) => cell(t[c])).join(','))].join('\n');
 }
+/* Own export + MT4/MT5 statement CSV (parser lives in calc.js, unit-tested). */
 function parseCsv(text) {
-  const rows = []; let row = [], cell = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (quoted) {
-      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-      else if (ch === '"') quoted = false;
-      else cell += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ',') { row.push(cell); cell = ''; }
-    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
-    else if (ch !== '\r') cell += ch;
-  }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  const [head, ...body] = rows;
-  return body.filter((r) => r.length > 1).map((r) => {
-    const t = { ...blankTrade(), screenshot: '' };
-    head.forEach((h, i) => { if (CSV_COLS.includes(h.trim())) t[h.trim()] = r[i] ?? ''; });
-    for (const k of ['lot', 'entry', 'exit', 'sl', 'tp', 'pnl', 'rating']) t[k] = num(t[k]);
-    t.symbol = (t.symbol || 'XAUUSD').toUpperCase();
+  return parseTradesCsv(text).map((parsed) => {
+    const t = { ...blankTrade(), ...parsed, screenshot: '' };
+    if (!t.id) t.id = uid();
+    if (!t.createdAt) t.createdAt = new Date().toISOString();
+    // Imported trades were never checklist-reviewed — keep them out of the
+    // discipline score instead of counting them as undisciplined.
+    delete t.checklist;
+    t.ruleViolation = false;
     return t;
   });
 }
@@ -760,7 +1064,13 @@ function sampleTrades() {
       market: symbol === 'BTCUSD' ? 'Crypto' : 'Forex', openTime: iso, closeTime: iso,
       sl: direction === 'LONG' ? entry - Math.abs(exit - entry) / 2 : entry + Math.abs(exit - entry) / 2,
       tp: direction === 'LONG' ? entry + Math.abs(exit - entry) * 1.5 : entry - Math.abs(exit - entry) * 1.5,
-      tags: 'sample', explanation: 'Sample trade — delete anytime from the journal.' };
+      tags: `sample, ${emotion.toLowerCase()}`,
+      explanation: 'Sample trade — delete anytime from the journal.' };
+    const fullCheck = Object.fromEntries(CHECKLIST_ITEMS.map(([k]) => [k, true]));
+    t.checklist = emotion === 'FOMO'
+      ? { ...fullCheck, playbook: false, calm: false }
+      : emotion === 'Bored' ? { ...fullCheck, trigger: false } : fullCheck;
+    t.ruleViolation = emotion === 'FOMO';
     const auto = tradeAutoPnl(t);
     t.pnl = auto === null ? Math.round((exit - entry) * lot * 10) : Math.round(auto * 100) / 100;
     return t;
@@ -778,10 +1088,19 @@ function sampleTrades() {
 
 /* ---------------- render + wiring ---------------- */
 const TITLES = { dashboard: 'Dashboard', journal: 'Journal', calculator: 'Calculator', analytics: 'Analytics', review: 'Daily Review', settings: 'Settings' };
+const SUBTITLES = {
+  dashboard: 'Your trading at a glance',
+  journal: 'Every trade, its plan and its lesson',
+  calculator: 'Size the position before you risk capital',
+  analytics: 'The patterns behind your performance',
+  review: 'Reflect today, trade better tomorrow',
+  settings: 'Preferences, backups and your data',
+};
 const VIEWS = { dashboard: viewDashboard, journal: viewJournal, calculator: viewCalculator, analytics: viewAnalytics, review: viewReview, settings: viewSettings };
 
 function render() {
   $('#view-title').textContent = TITLES[view];
+  const subEl = $('#view-subtitle'); if (subEl) subEl.textContent = SUBTITLES[view] || '';
   $$('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   $('#view').innerHTML = VIEWS[view]();
   renderSideStats();
@@ -858,10 +1177,14 @@ function wireView() {
         startingBalance: num($('#s-balance').value) ?? 0,
         defaultRiskPct: num($('#s-risk').value) ?? 1,
         leverage: num($('#s-lev').value) ?? 100,
+        dailyLossLimit: Math.max(0, num($('#s-daily-loss').value) ?? 0),
+        maxTradesPerDay: Math.max(0, Math.floor(num($('#s-max-trades').value) ?? 0)),
+        maxRiskPctPerTrade: Math.max(0, num($('#s-max-risk').value) ?? 0),
+        monthlyGoal: Math.max(0, num($('#s-monthly-goal').value) ?? 0),
       });
       saveState(); render(); toast('Settings saved', 'ok');
     };
-    $('#export-json').onclick = () => { download(`tradepulse-backup-${todayKey()}.json`, JSON.stringify(S(), null, 2)); toast('Backup exported', 'ok'); };
+    $('#export-json').onclick = () => { download(`dct-trade-journal-backup-${todayKey()}.json`, JSON.stringify(S(), null, 2)); toast('Backup exported', 'ok'); };
     $('#export-csv').onclick = () => { download(`trades-${todayKey()}.csv`, toCsv(S().trades), 'text/csv'); toast('Trades exported as CSV', 'ok'); };
     $('#import-json').onclick = () => pickFile('.json,application/json', async (text) => {
       try {
