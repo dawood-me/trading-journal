@@ -696,6 +696,14 @@ function viewSettings() {
       </div>
       <p class="muted" style="font-size:13px;margin-top:16px">${S().trades.length} trade(s) · ${Object.keys(S().reviews).length} review(s) stored</p>
     </div>
+    <div class="card"><h3>About TradePulse</h3>
+      <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">
+        <img src="assets/icon.png" alt="TradePulse icon" style="width:56px;height:56px;border-radius:14px" />
+        <div><div style="font-weight:800;font-size:18px">TradePulse <span class="muted" style="font-weight:600;font-size:14px">v1.0.1</span></div>
+        <div class="muted" style="font-size:13px">Trading Journal by DevServices · Dawood Tariq</div></div>
+      </div>
+      <p class="muted" style="font-size:13px">Plan the trade. Size the position. Log the result. Review the lesson.</p>
+    </div>
     <div class="card"><h3>Keyboard shortcuts</h3>
       <div class="detail-rows">
         <div class="row"><span class="k">New trade</span><span><span class="kbd">N</span></span></div>
@@ -853,7 +861,7 @@ function wireView() {
       });
       saveState(); render(); toast('Settings saved', 'ok');
     };
-    $('#export-json').onclick = () => { download(`trading-journal-backup-${todayKey()}.json`, JSON.stringify(S(), null, 2)); toast('Backup exported', 'ok'); };
+    $('#export-json').onclick = () => { download(`tradepulse-backup-${todayKey()}.json`, JSON.stringify(S(), null, 2)); toast('Backup exported', 'ok'); };
     $('#export-csv').onclick = () => { download(`trades-${todayKey()}.csv`, toCsv(S().trades), 'text/csv'); toast('Trades exported as CSV', 'ok'); };
     $('#import-json').onclick = () => pickFile('.json,application/json', async (text) => {
       try {
