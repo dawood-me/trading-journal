@@ -646,3 +646,38 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 .wrap,.container{max-width:1180px}
 @media(pointer:coarse){a.btn,button,.faq summary{min-height:44px}}
 @media(max-width:768px){.sec-head h2{letter-spacing:-.022em}}
+
+/* ---------- Terminal maturity (cycle 9, v1.2.9) ----------
+   Landing matches the app desk: steel accent, sharp corners,
+   restrained type scale, no candy pills or glow. Apple spring
+   motion and frosted header stay. */
+:root{
+  --bg:#070b12; --bg-2:#0a0f18; --surface:#0c1320; --surface-2:#101a2b; --surface-3:#152238;
+  --blue:#3a6db0; --blue-2:#2f5c94; --blue-3:#4f83cc; --sky:#a8c6e8;
+  --green:#3fb97a; --red:#e05d5d;
+  --grad:linear-gradient(180deg,#4f83cc,#3a6db0);
+  --r-lg:14px; --r-md:10px; --r-sm:7px;
+  --shadow-lg:0 28px 64px rgba(0,0,0,.45),0 6px 20px rgba(0,0,0,.3);
+  --shadow-md:0 14px 36px rgba(0,0,0,.34);
+}
+.btn{border-radius:10px}
+.btn-small{border-radius:8px}
+.btn-primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.btn:hover{transform:translateY(-1px)}
+.brand img{box-shadow:none;border:1px solid var(--line-2)}
+.hero{padding:84px 0 72px}
+.hero h1{font-size:clamp(40px,6vw,64px);letter-spacing:-.034em}
+.hero h1 .outline{color:var(--sky);-webkit-text-stroke:0}
+.eyebrow{background:rgba(79,131,204,.1);border-radius:6px}
+.browser{border-radius:14px}
+.phone{border-radius:36px}
+.phone-screen{border-radius:28px}
+.icon-tile{border-radius:10px;box-shadow:none}
+.feature-card:hover{transform:translateY(-2px)}
+.section{padding:96px 0}
+.sec-head{margin-bottom:56px}
+.sec-head h2{font-size:clamp(30px,4.2vw,44px)}
+.final{border-radius:16px;padding:72px 36px}
+.final h2{font-size:clamp(30px,4.6vw,46px)}
+.stat-value{font-size:38px}
+@media(max-width:860px){.hero{padding:60px 0 52px}.section{padding:72px 0}}
