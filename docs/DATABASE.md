@@ -1,4 +1,4 @@
-# TradePulse — Database & Sync Plan (one database, three apps)
+# DCT Trade Journal — Database & Sync Plan (one database, three apps)
 
 **Goal:** desktop (Electron/Windows), web (PWA on GitHub Pages) and Android
 (Capacitor APK) all share **one database**, so a trade logged on the phone
