@@ -1,4 +1,4 @@
-/* DevServices Trading Journal — portfolio CTA theme: dark navy + blue gradient */
+/* TradePulse — Trading Journal by DevServices — portfolio CTA theme: dark navy + blue gradient */
 :root{
   --bg:#0b1220; --bg2:#0f172a; --panel:#131e33; --panel2:#16233c;
   --line:rgba(148,163,184,.16); --line2:rgba(148,163,184,.28);
@@ -177,6 +177,7 @@ body{background:
   var(--bg)}
 #sidebar{background:linear-gradient(180deg,rgba(19,32,61,.96),rgba(9,15,29,.98));border-right:1px solid rgba(96,165,250,.16)}
 .brand-mark{border-radius:14px;box-shadow:0 8px 22px rgba(37,99,235,.45)}
+img.brand-mark{object-fit:cover;background:none}
 #nav button{border-radius:13px;transition:background .18s,color .18s,transform .18s}
 #nav button:hover{transform:translateX(3px)}
 #nav button.active{box-shadow:0 8px 20px rgba(37,99,235,.38)}
