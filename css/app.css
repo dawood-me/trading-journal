@@ -665,3 +665,77 @@ body{letter-spacing:-.011em}
   #view,.modal,.toast{animation:none}
   .btn:hover,.kpi:hover,.gallery-item:hover{transform:none}
 }
+
+/* ---------------- Perfection pass v1.2.0 ----------------
+   Professional grid: 8pt spacing scale, one content column measure,
+   Apple HIG targets/contrast/safe-area, slop removed (no decorative
+   gradients beyond brand CTA + equity curve). */
+:root{
+  --faint:#8196b0; /* raised from #5f7189 for AA contrast on navy */
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+  --space-5:24px; --space-6:32px; --space-7:48px;
+  --content-max:1280px;
+}
+.skip-link{position:fixed;left:16px;top:-64px;z-index:200;background:var(--surface-3);
+  color:var(--text);padding:12px 18px;border-radius:12px;border:1px solid var(--line-2);
+  text-decoration:none;font-weight:650;transition:top .18s ease}
+.skip-link:focus{top:calc(12px + env(safe-area-inset-top))}
+#view{max-width:var(--content-max);margin-inline:auto;width:100%}
+#topbar{padding-top:env(safe-area-inset-top)}
+#sidebar{padding-top:calc(20px + env(safe-area-inset-top));
+  padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#toast-root{bottom:calc(20px + env(safe-area-inset-bottom))}
+.num{font-variant-numeric:tabular-nums}
+/* tables: sticky header, numeric rhythm, row focus */
+.table-wrap{max-height:min(70vh,720px);overflow:auto;overscroll-behavior:contain}
+thead th{position:sticky;top:0;z-index:2;background:var(--surface-2)}
+td,th{font-variant-numeric:tabular-nums}
+tr.clickable:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* tilt meter */
+.tilt{margin-top:16px}
+.tilt-head{display:flex;justify-content:space-between;align-items:baseline}
+.tilt-score{font-size:30px;font-weight:750;letter-spacing:-.03em}
+.tilt-score small{font-size:13px;color:var(--muted);font-weight:600}
+.tilt-track{height:10px;border-radius:99px;background:rgba(148,178,219,.12);overflow:hidden;margin:10px 0 12px}
+.tilt-fill{height:100%;border-radius:99px;background:var(--green);transition:width .5s cubic-bezier(.22,1,.36,1)}
+.tilt-caution .tilt-fill{background:var(--amber)} .tilt-stop .tilt-fill{background:var(--red)}
+.tilt-label{font-weight:700;font-size:16px}
+.tilt-reasons{font-size:13.5px;margin-top:2px}
+/* insights */
+.insights-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--space-4)}
+.insight-card h3{font-size:16.5px;letter-spacing:-.01em;margin:6px 0}
+.insight-card p{color:var(--muted);font-size:13.5px;line-height:1.6}
+.insight-kind{font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--sky)}
+.insight-card.leak .insight-kind,.insight-card.risk .insight-kind{color:var(--amber)}
+.insight-value{font-size:20px;font-weight:750;margin-top:12px;letter-spacing:-.02em}
+/* onboarding */
+.onboarding{margin-top:16px}
+.onboarding-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.onboarding-steps{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--space-4);margin-top:16px}
+.onboarding-steps li{display:flex;gap:12px;align-items:flex-start;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:var(--r-md);padding:16px}
+.onboarding-steps p{color:var(--muted);font-size:13px;line-height:1.55;margin:3px 0 10px}
+.step-num{flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  background:var(--accent-soft);color:var(--sky);font-weight:800;font-size:13px}
+/* data health */
+.data-health{display:flex;justify-content:space-between;gap:14px;align-items:center;
+  border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;margin-bottom:16px;background:var(--surface-2)}
+.data-health p{color:var(--muted);font-size:13px;margin-top:2px}
+.health-dot{flex:0 0 12px;width:12px;height:12px;border-radius:50%;background:var(--green)}
+.data-health.due .health-dot{background:var(--amber)}
+.data-health.stale .health-dot,.data-health.never .health-dot{background:var(--red)}
+.data-health.empty .health-dot{background:var(--faint)}
+/* touch targets (Apple HIG 44pt) */
+@media(pointer:coarse){
+  .btn,.btn-small,#nav button,.chip,.seg button{min-height:44px}
+  .stars button,.star-btn{min-width:44px;min-height:44px}
+  input,select,textarea{font-size:16px} /* prevents iOS focus zoom */
+}
+@media(max-width:768px){
+  #view{padding-inline:16px}
+  .insights-grid,.onboarding-steps{grid-template-columns:1fr}
+  .tilt-score{font-size:26px}
+}
+@media(prefers-reduced-transparency:reduce){
+  #sidebar,#topbar,.modal{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
