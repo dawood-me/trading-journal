@@ -18,7 +18,7 @@
       "createDesktopShortcut": true,
       "oneClick": false
     },
-    "productName": "TradePulse",
+    "productName": "DCT Trade Journal",
     "win": {
       "icon": "assets/icon.ico",
       "target": [
@@ -26,9 +26,9 @@
         "portable"
       ]
     },
-    "artifactName": "TradePulse-${version}-${arch}.${ext}"
+    "artifactName": "DCT-Trade-Journal-${version}-${arch}.${ext}"
   },
-  "description": "TradePulse \u2014 Trading Journal by DevServices. Complete trading journal + position-size calculator by Dawood Tariq: web/PWA, Windows desktop and Android APK from one codebase.",
+  "description": "DCT Trade Journal by DevServices. Complete trading journal + position-size calculator by Dawood Tariq: web/PWA, Windows desktop and Android APK from one codebase.",
   "devDependencies": {
     "electron": "^31.0.0",
     "electron-builder": "^24.13.0",
@@ -36,7 +36,7 @@
   },
   "license": "MIT",
   "main": "electron/main.cjs",
-  "name": "tradepulse",
+  "name": "dct-trade-journal",
   "scripts": {
     "build": "electron-builder --win --x64",
     "build:portable": "electron-builder --win portable --x64",
@@ -48,11 +48,11 @@
     "build:apk": "npm run cap:sync && cd android && ./gradlew assembleDebug"
   },
   "type": "module",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "dependencies": {
     "@capacitor/core": "^6.0.0",
     "@capacitor/android": "^6.0.0"
   },
-  "productName": "TradePulse",
+  "productName": "DCT Trade Journal",
   "homepage": "https://dawood-me.github.io/trading-journal/"
 }

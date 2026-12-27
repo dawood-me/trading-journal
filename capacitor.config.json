@@ -2,8 +2,8 @@
   "android": {
     "allowMixedContent": false
   },
-  "appId": "com.devservices.tradingjournal",
-  "appName": "TradePulse",
+  "appId": "com.devservices.dcttradejournal",
+  "appName": "DCT Trade Journal",
   "backgroundColor": "#0b1220",
   "server": {
     "androidScheme": "https"
