@@ -1,4 +1,4 @@
--- Key queries for the Trading Journal (PostgreSQL / Supabase).
+-- Key queries for TradePulse (Trading Journal by DevServices) (PostgreSQL / Supabase).
 -- $1 = user_id everywhere. Soft-deleted rows are always excluded.
 
 -- ── CRUD ────────────────────────────────────────────────────────────────

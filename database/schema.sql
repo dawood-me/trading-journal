@@ -1,4 +1,4 @@
--- DevServices Trading Journal — PostgreSQL / Supabase schema
+-- TradePulse — Trading Journal by DevServices — PostgreSQL / Supabase schema
 -- One database shared by desktop (Electron), web (PWA) and Android (Capacitor).
 -- Every row carries user_id (RLS-ready) + updated_at + deleted_at (soft delete)
 -- so offline clients can sync with last-write-wins conflict resolution.
