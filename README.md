@@ -258,9 +258,9 @@ Full details in [CHANGELOG.md](CHANGELOG.md) · rules in [docs/VERSIONING.md](do
 
 <img src="assets/icon.png" width="64" alt="DCT Trade Journal icon" />
 
-Built by **Dawood Tariq** · [DevServices](https://portfolio-web.great-site.net/) · Khanewal, Punjab, Pakistan
+Built by **Dawood Tariq** · [DevServices](https://devservices-pk.vercel.app/) · Khanewal, Punjab, Pakistan
 
-[Website](https://portfolio-web.great-site.net/) ·
+[Website](https://devservices-pk.vercel.app/) ·
 [Email](mailto:reach.dawoodtariq@gmail.com) ·
 [WhatsApp](https://wa.me/923092927512) ·
 [LinkedIn](https://linkedin.com/in/dawood-capital) ·
