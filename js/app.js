@@ -49,34 +49,78 @@ function confirmModal(title, body, confirmLabel = 'Delete') {
   });
 }
 
-/* ---------------- session stopwatch + clock ---------------- */
-let swRunning = false, swStart = 0, swBase = 0;
+/* ---------------- session timer + clock ----------------
+   Manual Start (Dawood's call — no auto-start). The pill shows this
+   session's elapsed time; today's total sits small under the clock.
+   Elapsed time is checkpointed into sessions[day] every 15s, on pause,
+   and when the page hides/closes; checkpointing advances swStart by the
+   seconds just saved, so nothing is ever counted twice. */
+let swRunning = false, swStarted = false, swStart = 0, swRunStart = 0, swBase = 0, swDay = '', swLastPersist = 0;
+const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function sessionSecondsToday() {
   const saved = S().sessions[todayKey()] || 0;
-  return saved + (swRunning ? Math.floor((Date.now() - swStart) / 1000) : 0);
+  if (!swRunning) return saved;
+  const now = Date.now();
+  // Live segment portion that belongs to today (handles running past midnight).
+  const from = swDay === todayKey() ? swStart : new Date().setHours(0, 0, 0, 0);
+  return saved + Math.max(0, Math.floor((now - from) / 1000));
 }
 const fmtDur = (s) => [s / 3600, (s % 3600) / 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, '0')).join(':');
+function checkpointSession() {
+  if (!swRunning) return;
+  const now = Date.now();
+  let cursor = swStart;
+  // Attribute each stretch to its own calendar day.
+  while (cursor < now) {
+    const d = new Date(cursor);
+    const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+    const segEnd = Math.min(now, midnight);
+    const secs = Math.floor((segEnd - cursor) / 1000);
+    if (secs > 0) {
+      const k = keyOf(d);
+      S().sessions[k] = (S().sessions[k] || 0) + secs;
+      cursor += secs * 1000;
+    }
+    if (segEnd === midnight && cursor < now) cursor = midnight;
+    else break;
+  }
+  swStart = cursor;
+  swDay = todayKey();
+  swLastPersist = now;
+  saveState();
+}
 function tickClock() {
   const now = new Date();
   $('#live-clock').textContent = now.toLocaleTimeString('en-GB');
   $('#live-date').textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-  const total = sessionSecondsToday();
-  $('#sw-display').textContent = fmtDur(swRunning ? swBase + Math.floor((Date.now() - swStart) / 1000) : swBase);
-  $('#sw-today').textContent = `today ${fmtDur(total)}`;
+  if (swRunning && Date.now() - swLastPersist >= 15000) checkpointSession();
+  $('#sw-display').textContent = fmtDur(swBase + (swRunning ? Math.floor((Date.now() - swRunStart) / 1000) : 0));
+  $('#sw-today').textContent = `today ${fmtDur(sessionSecondsToday())}`;
+}
+function setStopwatchUI() {
+  $('#sw-btn').textContent = swRunning ? 'Pause' : swStarted ? 'Resume' : 'Start';
+  $('#sw-btn').setAttribute('aria-pressed', String(swRunning));
+  $('#session-box')?.classList.toggle('running', swRunning);
+}
+function startStopwatch() {
+  if (swRunning) return;
+  swRunning = true;
+  swStarted = true;
+  swStart = Date.now();
+  swRunStart = swStart;
+  swDay = todayKey();
+  swLastPersist = swStart;
+  setStopwatchUI();
+  tickClock();
 }
 function toggleStopwatch() {
-  if (!swRunning) { swRunning = true; swStart = Date.now(); $('#sw-btn').textContent = 'Pause'; $('#session-box')?.classList.add('running'); }
-  else {
-    swRunning = false;
-    const elapsed = Math.floor((Date.now() - swStart) / 1000);
-    swBase += elapsed;
-    S().sessions[todayKey()] = (S().sessions[todayKey()] || 0) + elapsed;
-    saveState();
-    $('#sw-btn').textContent = 'Start';
-    $('#session-box')?.classList.remove('running');
-    toast(`Session saved — ${fmtDur(sessionSecondsToday())} focused today`, 'ok');
-  }
+  if (!swRunning) { startStopwatch(); return; }
+  checkpointSession();
+  swBase += Math.floor((Date.now() - swRunStart) / 1000);
+  swRunning = false;
+  setStopwatchUI();
   tickClock();
+  toast(`Session paused — ${fmtDur(sessionSecondsToday())} focused today`, 'ok');
 }
 
 /* ---------------- shared bits ---------------- */
@@ -1015,7 +1059,7 @@ function viewReview() {
   return `
   <div class="grid kpis">
     ${kpi("Today's PnL", signed(pnl), `${todays.length} trade(s) today`, pnl >= 0 ? 'pos' : 'neg')}
-    ${kpi('Session time today', fmtDur(sessionSecondsToday()), swRunning ? 'stopwatch running' : 'start it from the top bar')}
+    ${kpi('Session time today', fmtDur(sessionSecondsToday()), swRunning ? 'timer running' : swStarted ? 'timer paused — resume from the top bar' : 'start it from the top bar')}
     ${kpi('Trades today', String(todays.length), `${todays.filter((t) => t.status === 'OPEN').length} still open`)}
   </div>
   <div class="two-col" style="margin-top:18px">
@@ -1308,7 +1352,13 @@ async function init() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => { if (view === 'dashboard' || view === 'analytics') render(); }, 160);
   });
+  window.addEventListener('beforeunload', checkpointSession);
+  window.addEventListener('pagehide', checkpointSession);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') checkpointSession();
+  });
   setInterval(tickClock, 1000);
+  setStopwatchUI(); // manual Start — timer waits for Dawood
   tickClock();
   render();
 }
