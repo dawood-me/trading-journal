@@ -7,10 +7,30 @@ versions follow [Semantic Versioning](docs/VERSIONING.md).
 ## [Unreleased]
 
 ### Planned
+- Variant A: Terminal Compact design iteration (KPI strip first, hero retires
+  after onboarding) from the v1.3.1 design audit.
+- Finance models in build order: sizing stack, expectancy dashboard, drawdown
+  governor, Monte Carlo panel, regime tag + macro bias flag, XAUUSD daily bias
+  card (driver scorecard via Python data pipeline into Supabase).
 - Connect the shared Supabase database (schema + queries already in `database/`)
   so web, Windows and Android sync trades, reviews and settings.
 - Login screen (same account on all three apps).
 - Release-signed APK with Dawood's keystore (Play Store ready).
+
+## [1.3.1] — 2026-12-29
+
+Session bar structure fix. Manual Start kept — the timer does not auto-start.
+
+### Fixed
+- Session bar redesigned compact: a slim pill (status dot, "SESSION", session time, divider, Start/Pause/Resume) instead of the oversized oval with "today 00:00:00" crammed inside after the button; today's total now sits as small muted text under the clock, and the clock block aligns to the pill height
+- Top bar spacing/alignment polished; session pill and clock no longer crowd each other — date, label and clock step aside gracefully at narrower widths, and mobile topbar padding is no longer overridden by the material-chrome rules
+- While running, elapsed time is saved every 15 seconds, on pause, and when the page hides or closes, without double counting; reopening the app shows today's saved total under the clock, ready to continue with Start
+- Running state is unmistakable: the green dot blinks and the session time glows softly while the timer runs (manual Start, as always)
+
+### Added
+- Design audit screenshot set in `docs/variants/v1.3.1-audit/` (app + landing,
+  desktop + mobile, and the proposed Variant A: Terminal Compact); README
+  refreshed with v1.3.1 history, finance-model roadmap and honest status
 
 ## [1.3.0] — 2026-12-28
 

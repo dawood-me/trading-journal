@@ -1,5 +1,5 @@
 // Service worker: cache-first app shell so the PWA works offline.
-const CACHE = 'dct-trade-journal-v1.3.0';
+const CACHE = 'dct-trade-journal-v1.3.1';
 const SHELL = [
   '.', 'app.html', 'css/app.css',
   'js/app.js', 'js/calc.js', 'js/version.js', 'js/store.js', 'js/charts.js', 'js/sync.js',

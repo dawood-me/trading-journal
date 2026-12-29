@@ -12,7 +12,7 @@ One codebase, four surfaces: a landing **website**, an installable **web app / P
 a **Windows desktop app** (Electron) and an **Android APK** (Capacitor) —
 same name, same icon, same UI, same calculation engine everywhere.
 
-![Version](https://img.shields.io/badge/version-1.3.0-2563eb?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.3.1-2563eb?style=for-the-badge)
 ![Web](https://img.shields.io/badge/Web-PWA-1d4ed8?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-Desktop-0ea5e9?style=for-the-badge)
 ![Android](https://img.shields.io/badge/Android-APK-22c55e?style=for-the-badge)
@@ -39,7 +39,9 @@ same name, same icon, same UI, same calculation engine everywhere.
 >
 > 🖼️ **Design variants archive:** every version's screenshots are saved in
 > [docs/variants/](docs/variants/README.md) so variants can be compared
-> side by side (v1.0.0 → v1.0.1 → v1.2.0 perfection pass).
+> side by side (v1.0.0 → v1.3.1). Latest audit screenshots (desktop, mobile, landing and the
+proposed **Variant A: Terminal Compact**) live in
+[docs/variants/v1.3.1-audit/](docs/variants/v1.3.1-audit/).
 
 ## ✨ Features at a glance
 
@@ -116,8 +118,11 @@ heatmap**, **daily PnL bars**, **win/loss donut**, win rate, **profit factor**,
   every trade screenshot — click one to open that trade.
 
 ### 5. Daily Review + session stopwatch
-- The **session stopwatch** in the top bar tracks focused trading time; it keeps a
-  **daily total** so you know how long you actually sat at the charts.
+- The **session stopwatch** in the top bar tracks focused trading time. It starts
+  **manually only** (press Start — it never auto-starts), shows a blinking green dot
+  while running, and keeps a **daily total** under the clock so you know how long
+  you actually sat at the charts. Elapsed time is saved as you go, so reopening the
+  app keeps today's total.
 - **Daily Review** shows today's PnL, session time and today's trades. Write a short
   **reflection** and **tomorrow's goals**; past reviews stay listed below.
 - A **live clock** sits in the top bar on every screen.
@@ -239,6 +244,8 @@ Full details in [CHANGELOG.md](CHANGELOG.md) · rules in [docs/VERSIONING.md](do
 
 | Version | What changed |
 |---|---|
+| **v1.3.1** | Compact session bar: slim pill, blinking green running dot, today's total under the clock, elapsed persisted; timer is manual-Start only. Design audit screenshots + Variant A proposal in `docs/variants/v1.3.1-audit/`; tests 29/29 |
+| **v1.3.0** | Improvement cycles 1–10 complete (v1.2.1–v1.3.0): mature steel terminal palette, single-source version, table density + Result R, professional charts, dashboard hierarchy, trade-form sections, calculator lot round-down + actual risk, analytics depth (payoff/recovery/underwater/hold time), mobile frosted tab bar, mature landing, accessibility/performance polish |
 | **v1.2.0** | Perfection pass: tilt meter, deterministic insights, first-run checklist, data-safety/backup health, professional grid + AA contrast + 44pt targets + safe-area, research round 2 in `docs/DESIGN-RESEARCH.md`, v1.2.0 variant screenshots, tests 25/25 |
 | **v1.1.0** | Renamed to **DCT Trade Journal** by DevServices + new logo everywhere; research-driven design overhaul (app + landing); risk guardrails, pre-trade checklist + discipline score, monthly goal, calendar heatmap, R distribution, weekday/hour PnL, playbook + tag analytics, period reports, MT4/MT5 import, screenshot gallery; Apple-feel refinement (SF type, frosted glass, spring motion, pill CTAs) + variant screenshots archive in `docs/variants/`; Windows CI `GH_TOKEN` fix |
 | **v1.0.1** | One name + one icon in every size + favicon + social banner, applied consistently (web, Windows, APK, website); beautiful README with full usage guide; CHANGELOG + versioning docs; About card in Settings |
@@ -246,11 +253,40 @@ Full details in [CHANGELOG.md](CHANGELOG.md) · rules in [docs/VERSIONING.md](do
 
 ## 🛣️ Roadmap
 
+**Next design iteration**
+- [ ] **Variant A: Terminal Compact** — KPI strip first, hero retires after
+  onboarding, higher data density (from the v1.3.1 design audit; competitors
+  TradeZella / TraderSync / Edgewonk put data first)
+
+**Finance models (researched 2026-12-30, build in this order)**
+- [ ] **Sizing stack** — fixed-fractional 0.5–1% + ATR stop suggestion + open-risk total in the calculator
+- [ ] **Expectancy dashboard** — R expectancy, profit factor, SQN, setup/session/regime slices
+- [ ] **Drawdown governor** — automatic risk step-down at −5% / −10% / −15% from equity peak
+- [ ] **Monte Carlo panel** — ruin/drawdown probabilities from journal R history
+- [ ] **Regime tag** on every trade + macro bias flag (real yields + DXY, FRED free data)
+- [ ] **XAUUSD daily bias card** — weighted driver scorecard (real yield, dollar,
+  trend, breakeven, COT, oil, VIX) fed by a Python/OpenBB-style data pipeline into
+  Supabase; bias filter, never an auto-trading signal
+- [ ] COT percentile + seasonality context; fractional Kelly last, advisory ceiling only
+
+**Platform**
 - [ ] Connect the shared database (Supabase) — sync web ↔ Windows ↔ Android
 - [ ] Login (same account on all three apps)
 - [ ] Release-signed APK (keystore) for Play Store readiness
 - [x] Trade calendar heatmap view (dashboard + analytics)
 - [ ] Screenshot cloud storage
+
+## ⚠️ Honest status
+
+- Data is **100% local** today (localStorage / desktop file). The Supabase schema,
+  queries and sync layer are built and in `database/`, but **not connected yet** —
+  no cloud sync and no login until that step is done.
+- The Android APK is **debug-signed** (installable for personal use); Play Store
+  release signing needs Dawood's keystore.
+- Analytics/insights are deterministic calculations from your own journal — no AI
+  predictions, no signals, no financial advice.
+- v1.3.1 session-timer redesign is tested locally (29/29 unit tests, desktop +
+  mobile audit screenshots); real-device checks continue after release.
 
 ---
 
@@ -266,6 +302,6 @@ Built by **Dawood Tariq** · [DevServices](https://devservices-pk.vercel.app/) �
 [LinkedIn](https://linkedin.com/in/dawood-capital) ·
 [GitHub](https://github.com/dawood-me)
 
-*DCT Trade Journal v1.3.0 — Plan the trade. Size the position. Log the result. Review the lesson.*
+*DCT Trade Journal v1.3.1 — Plan the trade. Size the position. Log the result. Review the lesson.*
 
 </div>

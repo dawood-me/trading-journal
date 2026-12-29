@@ -52,7 +52,7 @@
         Settings</button>
     </nav>
     <div class="side-stats" id="side-stats"></div>
-    <div class="side-foot">DCT Trade Journal <span id="app-version">v1.3.0</span> · by Dawood Tariq<br/><span class="muted">Data stays on your device</span></div>
+    <div class="side-foot">DCT Trade Journal <span id="app-version">v1.3.1</span> · by Dawood Tariq<br/><span class="muted">Data stays on your device</span></div>
   </aside>
 
   <main id="main">
@@ -65,14 +65,17 @@
         <div id="view-subtitle">Your trading at a glance</div>
       </div>
       <div class="top-right">
-        <div class="session-box" id="session-box" title="Session stopwatch — tracks focused trading time today">
+        <div class="session-box" id="session-box" title="Session timer — focused trading time this session">
           <span class="sw-dot" aria-hidden="true"></span>
           <span class="session-label">SESSION</span>
-          <span id="sw-display">00:00:00</span>
-          <button id="sw-btn" class="btn btn-small btn-gradient">Start</button>
-          <span class="muted" id="sw-today"></span>
+          <span id="sw-display" aria-label="Session time">00:00:00</span>
+          <span class="sw-divider" aria-hidden="true"></span>
+          <button id="sw-btn" class="btn btn-small btn-gradient" aria-pressed="false">Start</button>
         </div>
-        <div class="clock-box"><span id="live-clock">--:--:--</span><span id="live-date" class="muted"></span></div>
+        <div class="clock-box">
+          <span id="live-clock">--:--:--</span>
+          <span class="clock-sub muted"><span id="live-date"></span><span class="clock-sep" aria-hidden="true">·</span><span id="sw-today">today 00:00:00</span></span>
+        </div>
       </div>
     </header>
     <section id="view" tabindex="-1" aria-label="Main content"></section>
